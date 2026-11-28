@@ -317,6 +317,7 @@ footer a:hover{color:var(--blue)}
   *{transition:none!important;animation:none!important}
 }
 </style>
+<link rel="stylesheet" href="/chat.css">
 </head>
 <body>
 
@@ -338,7 +339,7 @@ footer a:hover{color:var(--blue)}
     </nav>
     <div class="nav-cta">
       <button class="lang-sw" type="button" data-cur="en" aria-label="Language · 语言切换"><span class="lg lg-en">EN</span><i>·</i><span class="lg lg-zh">中</span></button>
-      <a class="btn btn-ghost" href="#pricing" style="padding:0 18px" data-i18n="cta.login">登录</a>
+      <a class="btn btn-ghost" href="#liveChat" style="padding:0 18px" data-i18n="cta.login">登录</a>
       <a class="btn btn-primary" href="#start" data-i18n="cta.start">开始使用 ProteinMind</a>
       <button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="#10233f" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -346,6 +347,7 @@ footer a:hover{color:var(--blue)}
     </div>
   </div>
   <div class="mobile-menu" id="mobileMenu">
+    <a href="#liveChat" class="mobile-trial" data-i18n="demo.access">概念演示 · 解锁实时对话</a>
     <a href="#how" data-i18n="nav.how">工作原理</a><a href="#suite" data-i18n="nav.suite">Scientist</a><a href="#caps" data-i18n="nav.caps">能力矩阵</a>
     <a href="#discovery" data-i18n="nav.discovery">发现工具</a><a href="#pricing" data-i18n="nav.pricing">定价</a><a href="#faq" data-i18n="nav.faq">常见问题</a>
     <button class="lang-sw mm-lang" type="button" data-cur="en" aria-label="Language · 语言切换"><span class="lg lg-en">EN</span><i>·</i><span class="lg lg-zh">中</span></button>
@@ -374,25 +376,27 @@ footer a:hover{color:var(--blue)}
     <!-- Interactive prompt console -->
     <div class="console" id="start">
       <div class="console-input">
-        <textarea id="promptBox" rows="2" data-ph placeholder="描述你的动力学或设计需求，例如：设计能将 TL1A 锁定在非活性闭合态的 minibinder…"></textarea>
+        <textarea id="promptBox" rows="2" maxlength="4000" aria-label="Prompt" data-ph placeholder="描述你的动力学或设计需求，例如：设计能将 TL1A 锁定在非活性闭合态的 minibinder…"></textarea>
       </div>
       <div class="console-foot">
-        <button class="attach" id="attachBtn" type="button" aria-label="上传 PDB / FASTA 文件" title="上传 PDB / FASTA 文件">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span data-i18n="attach">上传 PDB / FASTA</span>
-        </button>
+        <a class="attach" id="heroMode" href="#liveChat" data-i18n="demo.access">概念演示 · 解锁实时对话</a>
         <button class="send" id="runBtn" aria-label="运行演示">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </button>
       </div>
       <div class="console-result" id="consoleResult" aria-live="polite"></div>
     </div>
-    <div class="chips">
+    <div class="chips" id="demoChips">
           <button class="chip" data-q="设计能将 TL1A 锁定在非活性闭合态的 minibinder" data-q-en="Design a minibinder that locks TL1A in its inactive closed state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 2.5c6.5 3.8 3.5 7.7 10 9.5M17 2.5C10.5 6.3 13.5 10.2 7 12M7 12c6.5 1.8 3.5 5.7 10 9.5M17 12c-6.5 1.8-3.5 5.7-10 9.5"/><path d="M8.6 5.6h6.8M8.2 15.9h7.6"/></svg><span data-i18n="chip.1">设计锁定特定构象的 minibinder</span></button>
           <button class="chip" data-q="解析这个蛋白的 Apo 到 Holo 构象转变路径" data-q-en="Map the Apo to Holo conformational transition pathway of this protein"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><circle cx="4.8" cy="5.6" r="1.9"/><circle cx="19.2" cy="5.6" r="1.9"/><circle cx="5.6" cy="18.8" r="1.9"/><circle cx="18.4" cy="18.8" r="1.9"/><path d="M6.3 7l3.4 3M17.7 7l-3.4 3M7.2 17.2l2.9-2.9M16.8 17.2l-2.9-2.9"/></svg><span data-i18n="chip.2">解析 Apo ⇌ Holo 构象转变路径</span></button>
           <button class="chip" data-q="识别这个靶点在构象运动中打开的动态隐蔽口袋" data-q-en="Identify the cryptic pockets that open during conformational motion in this target"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.4"/><circle cx="6" cy="18.5" r="2.4"/><circle cx="18" cy="9" r="2.4"/><path d="M6 7.9v8.2M8.1 6.6l7.4 1.7"/></svg><span data-i18n="chip.3">识别动态隐蔽口袋（Cryptic Pocket）</span></button>
           <button class="chip" data-q="评估这个突变对变构网络与蛋白柔性的影响" data-q-en="Assess how this mutation affects the allosteric network and protein flexibility"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h5.7a3.8 3.8 0 0 1 3.8 3.8v11.2a3 3 0 0 0-3-3H2.5zM21.5 4.5h-5.7a3.8 3.8 0 0 0-3.8 3.8v11.2a3 3 0 0 1 3-3h6.5z"/></svg><span data-i18n="chip.4">评估突变对变构网络与柔性的影响</span></button>
     </div>
-
+    <div class="chips live-chips" id="liveChips" hidden>
+      <button class="chip" data-live="host" data-i18n="live.host">查看主机状态</button>
+      <button class="chip" data-live="services" data-i18n="live.services">列出运行中的服务</button>
+      <button class="chip" data-live="health" data-i18n="live.health">检查 ppb 健康状态</button>
+    </div>
   </div>
 </div>
 
@@ -443,27 +447,76 @@ footer a:hover{color:var(--blue)}
     <div class="demo-grid">
       <div class="demo-copy">
         <p class="mono" style="color:var(--blue);font-size:12px;margin:0">01 · Agentic Workflow</p>
-        <h3 data-i18n="suite.h3">从一个问题出发，<br>走到设计、预测与分析。</h3>
-        <p data-i18n="suite.p">用自然语言提出研究问题，自动编排并串行执行 200+ 蛋白研究技能。</p>
-        <div class="scenario-btns">
+        <h3 id="demoHeading" data-i18n="suite.h3">从一个问题出发，<br>走到设计、预测与分析。</h3>
+        <h3 id="liveHeading" data-i18n="live.heading" hidden>主机与服务状态</h3>
+        <p id="suiteIntro" data-i18n="suite.p">用自然语言提出研究问题，自动编排并串行执行 200+ 蛋白研究技能。</p>
+        <div id="demoScenarios" class="scenario-btns">
           <button class="scenario-btn active" data-sc="binder"><span data-i18n="sc.binder.t">蛋白结合物设计</span><small data-i18n="sc.binder.s">设计候选 → 结构预测 → 界面核查 → 排序</small><span class="arr">→</span></button>
           <button class="scenario-btn" data-sc="fold"><span data-i18n="sc.fold.t">复合物构象与动力学</span><small data-i18n="sc.fold.s">上传序列 → MindFold 系综采样 → 置信度、柔性与界面报告</small><span class="arr">→</span></button>
           <button class="scenario-btn" data-sc="omics"><span data-i18n="sc.omics.t">蛋白功能与突变解读</span><small data-i18n="sc.omics.s">突变评估 → 稳定性预测 → 功能注释 → 实验建议</small><span class="arr">→</span></button>
         </div>
+        <div id="liveScenarios" class="scenario-btns" hidden>
+          <button class="scenario-btn" data-live="host"><span data-i18n="live.host">查看主机状态</span><span class="arr">→</span></button>
+          <button class="scenario-btn" data-live="services"><span data-i18n="live.services">列出运行中的服务</span><span class="arr">→</span></button>
+          <button class="scenario-btn" data-live="health"><span data-i18n="live.health">检查 ppb 健康状态</span><span class="arr">→</span></button>
+        </div>
       </div>
 
-      <div class="chat" aria-label="ProteinMind Scientist 对话演示">
-        <div class="chat-window">
+      <div class="chat" id="liveChat">
+        <div class="chat-window" id="demoChat">
+          <p class="panel-title" data-i18n="demo.title">概念演示</p>
           <div class="chat-msg user"><span class="who" data-i18n="chat.who.q">Request · 研究请求</span><span id="chatQ"></span></div>
           <div class="trace-head"><span data-i18n="chat.trace">Pipeline Trace · 执行追踪</span><span class="cmd" id="chatCmd"></span></div>
           <div class="skill-list" id="skillList"></div>
           <div class="chat-report"><span class="who" data-i18n="chat.who.a">Report · 结果摘要</span><span id="chatA"></span></div>
-          <div class="chat-input"><span data-i18n="chat.input">继续追问，或调整约束后重新运行…</span>
-            <button class="go" aria-label="发送"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12L20 4L13 20L11 13L4 12Z" fill="#fff"/></svg></button>
+        </div>
+        <form id="chatGate" class="chat-gate" method="post" action="/api/chat/unlock">
+          <label for="gateCode" data-i18n="gate.label">使用访问码加入实时对话</label>
+          <div class="gate-controls">
+            <input id="gateCode" type="password" maxlength="256" required autocomplete="off" spellcheck="false">
+            <button id="gateUnlock" class="btn btn-primary" data-i18n="gate.unlock">解锁</button>
           </div>
+          <a href="#access" class="trial-link" data-i18n="gate.apply">申请试用 →</a>
+          <p id="gateStatus" class="feedback" role="status"></p>
+        </form>
+        <div id="livePanel" hidden>
+          <div class="live-heading"><h3 class="panel-title" data-i18n="live.title">Pi 实时对话</h3><span id="turnsLeft"></span></div>
+          <div id="chatTranscript" role="log" aria-label="Chat" aria-live="polite" tabindex="0"></div>
+          <p id="chatStatus" class="feedback" role="status"></p>
+          <form id="chatComposer" method="post" action="/api/chat/stream">
+            <label for="chatInput" data-i18n="live.message">消息</label>
+            <textarea id="chatInput" rows="3" maxlength="4000" required></textarea>
+            <div class="compose-controls">
+              <button id="chatStop" type="button" class="btn btn-outline" hidden data-i18n="live.stop">停止</button>
+              <button id="chatSend" class="btn btn-primary" data-i18n="live.send">发送</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="access">
+  <div class="wrap access-wrap">
+    <div class="access-intro">
+      <h2 class="sec-title" data-i18n="form.title">申请试用</h2>
+      <p data-i18n="form.intro">告诉我们你的研究方向。我们会通过邮箱联系你安排试用。</p>
+    </div>
+    <form id="accessForm" method="post" action="/api/submissions">
+      <div class="fields">
+        <label><span data-i18n="form.name">姓名（必填）</span><input name="name" autocomplete="name" maxlength="80" required></label>
+        <label><span data-i18n="form.email">邮箱（必填）</span><input name="email" type="email" autocomplete="email" required></label>
+        <label class="full"><span data-i18n="form.organization">单位 / 实验室</span><input name="organization" autocomplete="organization" maxlength="120"></label>
+        <label><span data-i18n="form.role">角色</span><select name="role"><option value="">—</option><option value="pi" data-i18n="form.pi">PI</option><option value="postdoc" data-i18n="form.postdoc">博士后</option><option value="doctoral" data-i18n="form.doctoral">博士生</option><option value="industry" data-i18n="form.industry">企业研发</option><option value="other" data-i18n="form.other">其他</option></select></label>
+        <label><span data-i18n="form.interest">研究兴趣</span><select name="interest"><option value="">—</option><option value="dynamics" data-i18n="form.dynamics">动力学</option><option value="locking" data-i18n="form.locking">构象锁定</option><option value="mutation" data-i18n="form.mutation">突变功能</option><option value="other" data-i18n="form.other">其他</option></select></label>
+        <label class="full"><span data-i18n="form.message">留言</span><textarea name="message" maxlength="1000" rows="3"></textarea></label>
+      </div>
+      <label hidden>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+      <label class="consent-row"><input name="consent" type="checkbox" required><span data-i18n="form.consent">我同意通过上述邮箱联系我安排试用。</span></label>
+      <button class="btn btn-primary" data-i18n="form.submit">提交申请</button>
+      <p class="feedback" id="formStatus" role="status"></p>
+    </form>
   </div>
 </section>
 
@@ -581,7 +634,7 @@ footer a:hover{color:var(--blue)}
         <h3 data-i18n="price1.h">专家试用</h3>
         <p class="amt" data-i18n="price1.amt">限时开放全功能体验，用你自己的课题评估它，而不是看演示。</p>
         <ul><li data-i18n="price1.li1">ProteinMind Scientist 完整对话</li><li data-i18n="price1.li2">结构预测与设计技能体验额度</li><li data-i18n="price1.li3">项目与设计历史留档</li></ul>
-        <a class="btn btn-outline" href="#start" style="min-height:46px" data-i18n="price1.btn">开始试用</a>
+        <a class="btn btn-outline" href="#access" style="min-height:46px" data-i18n="price1.btn">开始试用</a>
       </div>
       <div class="price hot">
         <span class="hot-badge" data-i18n="price2.badge">研究者常用</span>
@@ -589,14 +642,14 @@ footer a:hover{color:var(--blue)}
         <h3 data-i18n="price2.h">个人与团队</h3>
         <p class="amt" data-i18n="price2.amt">面向持续推进课题的个人与实验室：更高额度、项目协作与优先队列。具体价格以官网询价为准。</p>
         <ul><li data-i18n="price2.li1">全部 200+ 蛋白技能</li><li data-i18n="price2.li2">蛋白设计与结构预测全套工具</li><li data-i18n="price2.li3">团队项目空间与权限管理</li><li data-i18n="price2.li4">报告 / 幻灯片 / 草稿导出</li></ul>
-        <a class="btn btn-primary" href="#start" style="min-height:46px" data-i18n="price2.btn">开始使用</a>
+        <a class="btn btn-primary" href="#access" style="min-height:46px" data-i18n="price2.btn">开始使用</a>
       </div>
       <div class="price">
         <span class="plan">Enterprise</span>
         <h3 data-i18n="price3.h">企业版</h3>
         <p class="amt" data-i18n="price3.amt">面向药企与机构：专属部署、数据隔离与定制技能接入。</p>
         <ul><li data-i18n="price3.li1">私有数据与网络隔离</li><li data-i18n="price3.li2">定制模型与内部数据库接入</li><li data-i18n="price3.li3">专属支持与审计日志</li></ul>
-        <a class="btn btn-outline" href="#faq" style="min-height:46px" data-i18n="cta.sales">联系销售</a>
+        <a class="btn btn-outline" href="#access" style="min-height:46px" data-i18n="cta.sales">联系销售</a>
       </div>
     </div>
   </div>
@@ -653,7 +706,7 @@ footer a:hover{color:var(--blue)}
       </div>
       <div class="final-btns">
         <a class="btn btn-primary" href="#start" data-i18n="cta.start">开始使用 ProteinMind</a>
-        <a class="btn btn-dark" href="#pricing" data-i18n="cta.sales">联系销售</a>
+        <a class="btn btn-dark" href="#access" data-i18n="cta.sales">联系销售</a>
       </div>
     </div>
     <div class="company">
@@ -710,18 +763,24 @@ function runDemo(){
   Object.keys(flows).forEach(function(k){if(k!=='default'&&ql.indexOf(k)>-1)key=k;});
   var steps=flows[key];
   resultBox.classList.add('show');
-  resultBox.innerHTML='<div style="font-weight:700;margin-bottom:6px">'+UIS.working+'<span style="color:var(--blue)">'+q.replace(/</g,'&lt;')+'</span></div>'+
-    steps.map(function(s,i){return '<div class="step-row pending" data-i="'+i+'"><span class="n">STEP '+(i+1)+'</span><span>'+s+'</span></div>';}).join('');
+  resultBox.replaceChildren();
+  var heading=document.createElement('strong');
+  heading.textContent=UIS.working+q;
+  resultBox.append(heading);
+  steps.forEach(function(step,i){
+    var row=document.createElement('div'), index=document.createElement('span');
+    row.className='step-row pending'; index.className='n';
+    index.textContent='STEP '+(i+1);
+    row.append(index,document.createTextNode(step));resultBox.append(row);
+  });
   var rows=resultBox.querySelectorAll('.step-row');
   rows.forEach(function(r,i){setTimeout(function(){r.classList.remove('pending');},350*(i+1));});
 }
-document.getElementById('runBtn').addEventListener('click',runDemo);
+
 // Send key state: pale glass while the box is empty, dark liquid glass once there is text
 var sendBtn=document.getElementById('runBtn');
 function syncSend(){sendBtn.classList.toggle('ready',!!promptBox.value.trim());}
 promptBox.addEventListener('input',syncSend);
-var attachBtn=document.getElementById('attachBtn');
-if(attachBtn){attachBtn.addEventListener('click',function(){promptBox.focus();});}
 document.querySelectorAll('.chip').forEach(function(c){
   c.addEventListener('click',function(){promptBox.value=(curLang()==='zh'?c.getAttribute('data-q'):c.getAttribute('data-q-en'))||c.getAttribute('data-q');syncSend();runDemo();resultBox.scrollIntoView({behavior:'smooth',block:'nearest'});});
 });
@@ -750,7 +809,7 @@ function renderScenario(key){
     return '<div class="trace-row"><span class="t-idx">'+(i+1<10?'0':'')+(i+1)+'</span><span class="t-dot"></span><span class="t-main"><span class="t-name">'+st[0]+'</span><span class="t-desc">'+st[1]+'</span></span><span class="t-st">'+UI_STR[curLang()].done+'</span></div>';
   }).join('');
 }
-document.querySelectorAll('.scenario-btn').forEach(function(b){
+document.querySelectorAll('[data-sc]').forEach(function(b){
   b.addEventListener('click',function(){
     document.querySelectorAll('.scenario-btn').forEach(function(x){x.classList.remove('active');});
     b.classList.add('active');renderScenario(b.getAttribute('data-sc'));
@@ -862,6 +921,39 @@ var I18N_EN={
 "co.p":"The developer and operator of ProteinMind Scientist, focused on protein dynamics and state-specific design: starting from conformational ensembles, we help researchers discover cryptic pockets, lock target conformations and design high-affinity binders.",
 "foot.note":"This site is a design concept for ProteinMind Scientist; features and data are subject to the official release."
 };
+Object.assign(I18N_EN, {
+  "live.heading": "Host and service status",
+  "demo.access": "Concept demo · Unlock live chat",
+  "demo.title": "Concept demo",
+  "live.host": "Check host status",
+  "live.services": "List running services",
+  "live.health": "Check ppb health",
+  "gate.label": "Enter your access code for live chat",
+  "gate.unlock": "Unlock",
+  "gate.apply": "Request trial access →",
+  "live.title": "Live chat with Pi",
+  "live.message": "Message",
+  "live.stop": "Stop",
+  "live.send": "Send",
+  "form.title": "Request trial access",
+  "form.intro": "Tell us about your research. We’ll email you about trial access.",
+  "form.name": "Name (required)",
+  "form.email": "Email (required)",
+  "form.organization": "Organization / lab",
+  "form.role": "Role",
+  "form.interest": "Research interest",
+  "form.message": "Message",
+  "form.consent": "I agree to be contacted by email about this trial.",
+  "form.submit": "Submit request",
+  "form.pi": "PI",
+  "form.postdoc": "Postdoctoral researcher",
+  "form.doctoral": "Doctoral student",
+  "form.industry": "Industry R&D",
+  "form.other": "Other",
+  "form.dynamics": "Dynamics",
+  "form.locking": "Conformational locking",
+  "form.mutation": "Mutation and function"
+});
 var I18N_META={
   en:{title:"ProteinMind Scientist — AI for Protein Dynamics & Design",
       ph:"Describe your dynamics or design task, e.g., design a minibinder that locks TL1A in its inactive closed state...",
@@ -885,15 +977,15 @@ function applyLang(lang){
     else if(I18N_EN[k]!==undefined){el.innerHTML=I18N_EN[k];}
   });
   var pb=document.getElementById('promptBox'); if(pb)pb.setAttribute('placeholder',zh?(I18N_ZH0_PH||M.ph):M.ph);
-  var ab=document.getElementById('attachBtn'); if(ab){ab.setAttribute('aria-label',M.attach);ab.setAttribute('title',M.attach);}
   var rb=document.getElementById('runBtn'); if(rb)rb.setAttribute('aria-label',M.run);
   var bg=document.getElementById('burger'); if(bg)bg.setAttribute('aria-label',M.menu);
-  var ch=document.querySelector('.chat'); if(ch)ch.setAttribute('aria-label',M.chat);
+
   var cl=document.getElementById('coLogo'); if(cl)cl.setAttribute('alt',M.logo);
   var cap=document.querySelector('.bg-capsule'); if(cap)cap.setAttribute('aria-label',M.capsule);
   document.querySelectorAll('.lang-sw').forEach(function(b){b.setAttribute('data-cur',zh?'zh':'en');});
   var cr=document.getElementById('consoleResult'); if(cr)cr.classList.remove('show');
   if(typeof renderScenario==='function')renderScenario(window.__scKey||'binder');
+  document.dispatchEvent(new Event('pm-language'));
   try{localStorage.setItem('pm-lang',zh?'zh':'en');}catch(e){}
 }
 document.querySelectorAll('.lang-sw').forEach(function(b){
@@ -1356,5 +1448,6 @@ applyLang(curLang());
 </script>
 
 
+<script src="/chat.js" defer></script>
 </body>
 </html>

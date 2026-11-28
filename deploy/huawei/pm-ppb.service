@@ -1,0 +1,15 @@
+[Unit]
+Description=ProteinMind ppb credential broker
+[Service]
+DynamicUser=yes
+StateDirectory=pm-ppb
+UMask=0077
+LoadCredential=basic:/etc/pi-bridge/ppb.basic
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/pm-ppb-broker.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost

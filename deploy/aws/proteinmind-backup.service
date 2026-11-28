@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up the ProteinMind database and configuration
+After=proteinmind-api.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 /srv/proteinmind/src/deploy/aws/backup.py
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateNetwork=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/proteinmind/data /srv/proteinmind/backups

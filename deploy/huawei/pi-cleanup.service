@@ -1,0 +1,12 @@
+[Unit]
+Description=Expire Pi sessions and scratch files
+[Service]
+Type=oneshot
+User=piagent
+UMask=0077
+ExecStart=/usr/bin/find /var/lib/pi-bridge/sessions -xdev -depth -type f -mmin +43200 -delete
+ExecStart=/usr/bin/find /srv/pi-workspace/tmp -xdev -depth -mindepth 1 ! -type d -mmin +10080 -delete
+ExecStart=/usr/bin/find /srv/pi-workspace/tmp -xdev -depth -mindepth 1 -type d -empty -mmin +10080 -delete
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/pi-bridge/sessions /srv/pi-workspace/tmp

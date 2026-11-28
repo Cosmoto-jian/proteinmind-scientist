@@ -1,0 +1,19 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name proteinmind.cn www.proteinmind.cn;
+    access_log off;
+    # Per-request nginx error records can contain the original client address.
+    error_log /dev/null;
+    root /srv/proteinmind/static;
+    index index.html;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/lib/letsencrypt;
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

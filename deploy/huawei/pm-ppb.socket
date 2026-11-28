@@ -1,0 +1,8 @@
+[Unit]
+Description=ProteinMind scoped ppb requests
+[Socket]
+ListenStream=/run/pm-ppb.sock
+SocketMode=0660
+SocketGroup=piagent
+[Install]
+WantedBy=sockets.target

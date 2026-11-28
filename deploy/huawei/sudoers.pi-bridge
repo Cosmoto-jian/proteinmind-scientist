@@ -1,0 +1,2 @@
+Defaults:pibridge !requiretty
+pibridge ALL=(piagent) NOPASSWD: /usr/local/bin/pi-web-run

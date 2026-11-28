@@ -1,0 +1,23 @@
+#!/usr/bin/python3 -I
+"""Call the local authenticated ppb broker without handling credentials."""
+import os
+import re
+import socket
+import sys
+
+actions = {("GET", "/api/health"): "health", **{(a,): a for a in ("health", "submit", "status", "result")}}
+action = actions.get(tuple(sys.argv[1:]))
+session = os.environ.get("PM_CHAT_SESSION", "operator")
+if action is None or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", session):
+    sys.exit(2)
+with socket.socket(socket.AF_UNIX) as client:
+    client.settimeout(85)
+    client.connect("/run/pm-ppb.sock")
+    client.sendall(f"{action} {session}\n".encode())
+    reply = client.makefile("rb").readline(32000)
+if not reply:
+    sys.exit("ppb broker unavailable")
+import json
+response = json.loads(reply)
+print(json.dumps(response, ensure_ascii=False))
+sys.exit(0 if response.get("ok") else 1)

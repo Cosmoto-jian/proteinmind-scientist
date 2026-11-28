@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "$#" == 2 && "$1" == --supervised && "$2" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+  exec /usr/bin/python3 -I /opt/pi-bridge/pi-supervise.py "$2"
+fi
+
+if [ "$#" -ne 1 ]; then
+  echo "usage: pi-web-run <session_id>" >&2
+  exit 2
+fi
+
+sid="$1"
+if [[ ! "$sid" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+  echo "invalid session id" >&2
+  exit 2
+fi
+
+cd /srv/pi-workspace
+umask 077
+run_dir="$(mktemp -d /srv/pi-workspace/tmp/pi.XXXXXXXX)"
+trap 'rm -rf -- "$run_dir"' EXIT
+cp /home/piagent/.pi/agent/{settings,models}.json "$run_dir/"
+printf '{}\n' >"$run_dir/auth.json"
+env -i PM_CHAT_SESSION="$sid" PI_CODING_AGENT_DIR="$run_dir" HOME=/home/piagent PATH=/opt/node-v22.23.5/bin:/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 PI_OFFLINE=1 TMPDIR=/tmp /opt/node-v22.23.5/bin/pi --mode json --print --session-id "$sid" --session-dir /var/lib/pi-bridge/sessions --provider local --model local/DeepSeek-V4.1-Flash-1017 --thinking off --no-builtin-tools --tools host_status,ppb_api -e /etc/pi-bridge/web-tools.mjs --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files --no-approve --system-prompt /etc/pi-bridge/system-prompt.md

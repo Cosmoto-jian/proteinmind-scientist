@@ -1,0 +1,18 @@
+[Unit]
+Description=Apply ProteinMind database retention
+After=proteinmind-api.service
+
+[Service]
+Type=oneshot
+User=proteinmind
+Group=proteinmind
+UMask=0077
+WorkingDirectory=/srv/proteinmind/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/proteinmind/.venv/bin/python -m app.db
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateNetwork=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/proteinmind/data

@@ -1,0 +1,27 @@
+[Unit]
+Description=Pi chat bridge for the ProteinMind web app
+Documentation=file:/opt/pi-bridge/app.py
+After=network-online.target pi-model-proxy.service
+Wants=network-online.target pi-model-proxy.service
+
+[Service]
+Type=simple
+User=pibridge
+Group=pibridge
+WorkingDirectory=/opt/pi-bridge
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/pi-bridge/bridge.env
+ExecStart=/opt/pi-bridge/venv/bin/uvicorn app:app --host 127.0.0.1 --port 9101 --workers 1
+Restart=on-failure
+RestartSec=2
+UMask=0077
+TimeoutStopSec=20
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/var/lib/pi-bridge/sessions /srv/pi-workspace
+LimitNOFILE=8192
+# sudo must be able to switch to piagent; do not set NoNewPrivileges here.
+
+[Install]
+WantedBy=multi-user.target

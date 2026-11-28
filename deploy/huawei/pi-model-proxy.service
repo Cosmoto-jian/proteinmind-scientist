@@ -1,0 +1,31 @@
+[Unit]
+Description=Pi model proxy (budgeted AutoDL gateway)
+Documentation=file:/opt/pi-proxy/app.py
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=piproxy
+Group=piproxy
+WorkingDirectory=/opt/pi-proxy
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/pi-proxy/env
+ExecStart=/opt/pi-proxy/venv/bin/uvicorn app:app --host 127.0.0.1 --port 9200 --workers 1
+Restart=on-failure
+RestartSec=5
+UMask=0077
+StateDirectory=pi-proxy
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/pi-proxy
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=true
+RestrictRealtime=true
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target
