@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
+from math import ceil
 
 from fastapi import HTTPException, Request
 
@@ -53,24 +54,34 @@ def client_ip(request: Request) -> str:
 def enforce_rate_limit(
     conn, kind: str, key_hash: str, limit: int, window_seconds: int
 ) -> None:
-    cutoff = (
-        datetime.now(timezone.utc) - timedelta(seconds=window_seconds)
-    ).isoformat()
-    conn.execute("begin immediate")
-    count = conn.execute(
-        "select count(*) from rate_events where kind=? and key_hash=? and created_at>=?",
-        (kind, key_hash, cutoff),
-    ).fetchone()[0]
-    if count >= limit:
-        raise HTTPException(
-            status_code=429,
-            detail={"error": "rate_limited", "code": "RATE_LIMITED"},
+    enforce_rate_limits(conn, key_hash, ((kind, limit, window_seconds),))
+
+
+def enforce_rate_limits(conn, key_hash: str, limits: tuple[tuple[str, int, int], ...]) -> None:
+    with conn:
+        conn.execute("begin immediate")
+        now = datetime.now(timezone.utc)
+        retry_after = 0
+        for kind, limit, seconds in limits:
+            window = timedelta(seconds=seconds)
+            limiting_event = conn.execute(
+                "select created_at from rate_events where kind=? and key_hash=? and created_at>=? "
+                "order by created_at desc limit 1 offset ?",
+                (kind, key_hash, (now - window).isoformat(), limit - 1),
+            ).fetchone()
+            if limiting_event:
+                expiry = datetime.fromisoformat(limiting_event[0]) + window
+                retry_after = max(retry_after, 1, ceil((expiry - now).total_seconds()))
+        if retry_after:
+            raise HTTPException(
+                status_code=429,
+                detail={"error": "rate_limited", "code": "RATE_LIMITED"},
+                headers={"Retry-After": str(retry_after)},
+            )
+        conn.executemany(
+            "insert into rate_events(kind,key_hash,created_at) values(?,?,?)",
+            [(kind, key_hash, now.isoformat()) for kind, _, _ in limits],
         )
-    conn.execute(
-        "insert into rate_events(kind,key_hash,created_at) values(?,?,?)",
-        (kind, key_hash, now_iso()),
-    )
-    conn.commit()
 
 
 def require_access_code(request: Request) -> None:

@@ -23,5 +23,9 @@ export default function register(pi) {
     });
   }
   tool('host_status', 'Read the current Huawei server status. For running services use services.', Object.keys(host), action => host[action]);
-  tool('ppb_api', 'Check ppb health or submit/check the approved E. coli adenylate kinase conformation comparison (4AKE and 1AKE, chain A). Returns real ppb job and structural summary.', ['health', 'submit', 'status', 'result'], action => ['/usr/local/bin/ppb-api', action]);
+  tool('ppb_api', 'Check PPB health or read the conversation’s archived PPB result.', ['health', 'status', 'result'], action => ['/usr/local/bin/ppb-api', action]);
+  tool('public_structure', 'Show a public 3D structure in Results. Select its exact PDB accession: 6B3R (mouse Piezo1), 4AKE, or 1AKE.', ['6B3R', '4AKE', '1AKE'],
+    action => ['/opt/pi-bridge/venv/bin/python', '-I', '/opt/pi-bridge/public_structure.py', action]);
+  tool('science_skill', 'Read the instructions for a supported ProteinMind science workflow.', ['public-pdb-structure', 'adenylate-kinase-msa'],
+    action => ['/bin/cat', `/etc/pi-bridge/skills/${action}/SKILL.md`]);
 }

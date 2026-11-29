@@ -1,0 +1,24 @@
+:root { font: 16px/1.5 Manrope, system-ui, "PingFang SC", sans-serif; color: #111827; background: #f9f9f7 }
+* { box-sizing: border-box }
+body { margin: 0 }
+[hidden] { display: none !important }
+.site-head { display: flex; align-items: center; justify-content: space-between; padding: 12px clamp(18px,6vw,84px); border-bottom: 1px solid #dce0e3 }
+.support-brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 600 21px Georgia, serif }
+.support-brand img { width: 36px; height: 36px; object-fit: contain }
+#language { background: #fdfdfa; border: 1px solid #cfd5da; border-radius: 8px; padding: 6px 12px }
+main { width: min(100% - 32px, 560px); margin: 32px auto 40px }
+h1 { margin: 0; font: 500 clamp(31px,7vw,46px)/1.2 Newsreader, Georgia, "Songti SC", serif }
+main > p { color: #4b5765; margin: 10px 0 22px }
+form { display: grid; gap: 12px; background: #fdfdfa; border: 1px solid #dce0e3; border-radius: 15px; padding: clamp(16px,4vw,26px) }
+label { display: grid; gap: 5px; font-size: 14px }
+input,select,textarea,button { font: inherit; color: inherit }
+input:not([type=checkbox]),select,textarea { width: 100%; min-height: 42px; padding: 7px 10px; border: 1px solid #c9d1d9; border-radius: 8px; background: #fff }
+textarea { resize: vertical }
+.support-consent { display: flex; align-items: start; gap: 8px }
+.support-consent input { margin-top: 4px }
+.support-button { min-height: 42px; justify-self: start; padding: 7px 18px; border: 0; border-radius: 8px; color: #fff; background: #1e3a5f }
+button { cursor: pointer }
+button:disabled { opacity: .65; cursor: wait }
+:focus-visible { outline: 2px solid #1e3a5f; outline-offset: 3px }
+.muted,#supportStatus { color: #4b5765; font-size: 13px; margin: 0 }
+#supportStatus:empty { display: none }

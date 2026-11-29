@@ -7,9 +7,18 @@ import re
 import signal
 from dataclasses import dataclass
 from pathlib import Path
-from typing import AsyncIterator
+from typing import AsyncIterator, Literal, get_args
 
 import anyio
+
+from branding import PublicReply
+from privacy import PrivateEndpoints, private_text
+from public_structure import ACCESSIONS
+
+
+ModelId = Literal["DeepSeek-V4.1-Flash-1017", "GLM-5.3-flash", "hy4", "claude-sonnet-5", "claude-opus-5-5"]
+MODELS = get_args(ModelId)
+DEFAULT_MODEL = MODELS[0]
 
 
 @dataclass
@@ -19,6 +28,7 @@ class Settings:
     sudo_path: str = "/usr/bin/sudo"
     pi_user: str = "piagent"
     session_dir: Path = Path("/var/lib/pi-bridge/sessions")
+    account_db: Path = Path("/var/lib/pi-bridge/accounts/chat.db")
     max_message_chars: int = 4000
     run_timeout: float = 600
     max_concurrency: int = 2
@@ -34,6 +44,7 @@ class Settings:
             session_dir=Path(
                 os.getenv("PI_SESSION_DIR", "/var/lib/pi-bridge/sessions")
             ),
+            account_db=Path(os.getenv("ACCOUNT_DB", "/var/lib/pi-bridge/accounts/chat.db")),
             max_message_chars=int(os.getenv("MAX_MESSAGE_CHARS", "4000")),
             run_timeout=float(os.getenv("RUN_TIMEOUT", "600")),
             max_concurrency=int(os.getenv("MAX_CONCURRENCY", "2")),
@@ -43,7 +54,9 @@ class Settings:
         )
 
 
-def build_command(settings: Settings, session_id: str) -> list[str]:
+def build_command(settings: Settings, session_id: str, model: str = DEFAULT_MODEL) -> list[str]:
+    if model not in MODELS:
+        raise ValueError("unsupported model")
     if settings.sudo_path:
         return [
             settings.sudo_path,
@@ -53,8 +66,9 @@ def build_command(settings: Settings, session_id: str) -> list[str]:
             settings.pi_web_run,
             "--supervised",
             session_id,
+            model,
         ]
-    return [settings.pi_web_run, session_id]
+    return [settings.pi_web_run, session_id, model]
 
 
 _CREDENTIAL_PATTERNS = (
@@ -71,7 +85,7 @@ def redact(text: str) -> str:
     out = _CREDENTIAL_PATTERNS[1].sub(r"\1[redacted]", out)
     out = _CREDENTIAL_PATTERNS[2].sub(r"\1[redacted]", out)
     out = _CREDENTIAL_PATTERNS[3].sub("[redacted]", out)
-    return out
+    return private_text(out)
 
 
 def map_event(obj: dict) -> list[dict]:
@@ -93,7 +107,7 @@ def map_event(obj: dict) -> list[dict]:
                 "event": "tool",
                 "data": {
                     "phase": "start",
-                    "name": str(obj.get("toolName", "")),
+                    "name": private_text(str(obj.get("toolName", ""))),
                     "summary": redact(str(summary))[:300],
                 },
             }
@@ -101,11 +115,19 @@ def map_event(obj: dict) -> list[dict]:
     if kind == "tool_execution_end":
         data = {
             "phase": "end",
-            "name": str(obj.get("toolName", "")),
+            "name": private_text(str(obj.get("toolName", ""))),
             "ok": not bool(obj.get("isError", False)),
         }
         if "durationMs" in obj:
             data["duration_ms"] = obj["durationMs"]
+        if data["name"] == "public_structure" and data["ok"]:
+            result = obj.get("result")
+            details = result.get("details") if isinstance(result, dict) else None
+            action = details.get("action") if isinstance(details, dict) else None
+            if action in ACCESSIONS:
+                data["accession"] = action
+            else:
+                data["ok"] = False
         return [{"event": "tool", "data": data}]
     if kind == "message_end":
         message = obj.get("message") or {}
@@ -141,7 +163,7 @@ def map_event(obj: dict) -> list[dict]:
 def _pi_error(detail):
     if any(marker in detail.lower() for marker in ("budget_exhausted", "daily budget exhausted")):
         return {"event": "error", "data": {"code": "BUDGET_EXHAUSTED", "message": "daily budget exhausted"}}
-    return {"event": "error", "data": {"code": "PI_ERROR", "message": "model request failed"}}
+    return {"event": "error", "data": {"code": "AGENT_ERROR", "message": "model request failed"}}
 
 
 async def _stop(proc, supervised):
@@ -167,16 +189,17 @@ async def _stop(proc, supervised):
 
 
 async def run_pi(settings: Settings, session_id: str, message: str,
-                 cancel_event: asyncio.Event | None = None) -> AsyncIterator[dict]:
+                 cancel_event: asyncio.Event | None = None, *, model: ModelId = DEFAULT_MODEL,
+                 workspace_context: str = "") -> AsyncIterator[dict]:
     supervised = bool(settings.sudo_path)
     try:
         proc = await asyncio.create_subprocess_exec(
-            *build_command(settings, session_id),
+            *build_command(settings, session_id, model),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, start_new_session=True, limit=2 * 1024 * 1024,
         )
     except OSError:
-        yield {"event": "error", "data": {"code": "RUN_FAILED", "message": "pi failed to start"}}
+        yield {"event": "error", "data": {"code": "RUN_FAILED", "message": "ProteinMind Agent failed to start"}}
         yield {"event": "done", "data": {"ok": False}}
         return
 
@@ -185,6 +208,8 @@ async def run_pi(settings: Settings, session_id: str, message: str,
     terminal = None
     failure = None
     total_bytes = 0
+    public_reply = PublicReply()
+    private_endpoints = PrivateEndpoints()
     deadline = asyncio.get_running_loop().time() + settings.run_timeout
 
     async def wait_or_cancel(task):
@@ -198,7 +223,8 @@ async def run_pi(settings: Settings, session_id: str, message: str,
         return task.result()
 
     try:
-        data = (json.dumps(message, ensure_ascii=False) + "\n").encode() if supervised else message.encode()
+        payload = {"message": message, "workspace_context": workspace_context} if workspace_context else message
+        data = (json.dumps(payload, ensure_ascii=False) + "\n").encode() if supervised else message.encode()
         proc.stdin.write(data)
         await proc.stdin.drain()
         if not supervised:
@@ -215,7 +241,7 @@ async def run_pi(settings: Settings, session_id: str, message: str,
                 if code is None:
                     terminal = {"ok": False, "aborted": True}
                 elif code or terminal is None:
-                    failure = {"message": "pi run failed", "code": "RUN_FAILED"}
+                    failure = {"message": "ProteinMind Agent run failed", "code": "RUN_FAILED"}
                 break
             total_bytes += len(line)
             if total_bytes > 64 * 1024 * 1024:
@@ -232,6 +258,10 @@ async def run_pi(settings: Settings, session_id: str, message: str,
                         terminal = event["data"]
                 elif event["event"] == "error":
                     failure = event["data"]
+                elif event["event"] == "text":
+                    delta = public_reply.push(private_endpoints.push(event["data"]["delta"]))
+                    if delta:
+                        yield {"event": "text", "data": {"delta": delta}}
                 else:
                     yield event
             if failure:
@@ -239,7 +269,7 @@ async def run_pi(settings: Settings, session_id: str, message: str,
     except asyncio.TimeoutError:
         failure = {"message": "run timed out", "code": "TIMEOUT"}
     except (ValueError, OSError, TypeError):
-        failure = {"message": "pi run failed", "code": "RUN_FAILED"}
+        failure = {"message": "ProteinMind Agent run failed", "code": "RUN_FAILED"}
     finally:
         with anyio.CancelScope(shield=True):
             for task in (read_task, cancel_task):
@@ -254,6 +284,9 @@ async def run_pi(settings: Settings, session_id: str, message: str,
                 finally:
                     drain.cancel()
                     await asyncio.gather(drain, return_exceptions=True)
+    tail = public_reply.push(private_endpoints.finish(), final=True)
+    if tail:
+        yield {"event": "text", "data": {"delta": tail}}
     if failure:
         yield {"event": "error", "data": failure}
         terminal = {"ok": False}

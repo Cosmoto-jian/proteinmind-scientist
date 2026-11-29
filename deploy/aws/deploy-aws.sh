@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run as root from a complete trusted release checkout on aws-web.
-# Pipe the bridge token on stdin. The original access code is saved under /root.
+# Pipe the bridge token on stdin. Set NEON_AUTH_BASE_URL for a fresh installation.
 set -euo pipefail
 [[ $EUID == 0 ]] || { echo 'Run this installer as root' >&2; exit 1; }
 repo=$(cd -- "$(dirname -- "$0")/../.." && pwd)
@@ -15,13 +15,14 @@ install -d -o root -g root -m 0700 "$root/backups"
 rsync -rt --chown=root:root --chmod=D755,F644 --exclude __pycache__ --exclude .pytest_cache \
     "$repo/app/" "$root/src/app/"
 install -m 0644 "$units/backup.py" "$root/src/deploy/aws/backup.py"
+install -m 0644 "$units/setup-waffo.py" "$root/src/deploy/aws/setup-waffo.py"
 runtime="$root/python312/bin/python"
 if [[ ! -x "$runtime" ]]; then bash "$units/install-python312.sh"; fi
 if [[ ! -x "$root/.venv/bin/python" ]]; then "$runtime" -m venv "$root/.venv"; fi
 "$root/.venv/bin/python" -c 'import sys; assert sys.version_info[:3] == (3, 12, 15)'
 "$root/.venv/bin/python" -m pip install --disable-pip-version-check --quiet -r "$root/src/app/requirements.txt" pytest pytest-asyncio
 /usr/bin/python3 "$units/create-env.py"
-chmod 600 "$root/.env" /root/proteinmind-access-code
+chmod 600 "$root/.env"
 (cd "$root/src" && sudo -u proteinmind env PYTHONDONTWRITEBYTECODE=1 \
     "$root/.venv/bin/python" -m pytest -p no:cacheprovider app/tests -q)
 for unit in "$units"/*.service "$units"/*.timer; do install -m 0644 "$unit" /etc/systemd/system/; done
@@ -38,6 +39,33 @@ for attempt in {1..15}; do
     sleep 1
 done
 
+install -d -m 0755 "$root/static/workspace"
+for asset in workspace.css workspace.js results.css results.js molecular.js proteinmind.png index.html; do
+    install -m 0644 "$repo/web/workspace/$asset" "$root/static/workspace/.$asset.new"
+    mv -f "$root/static/workspace/.$asset.new" "$root/static/workspace/$asset"
+done
+install -d -m 0755 "$root/static/login"
+for asset in login.css login.js google-g.png index.html; do
+    install -m 0644 "$repo/web/login/$asset" "$root/static/login/.$asset.new"
+    mv -f "$root/static/login/.$asset.new" "$root/static/login/$asset"
+done
+install -d -m 0755 "$root/static/membership"
+for asset in membership.css membership.js index.html; do
+    install -m 0644 "$repo/web/membership/$asset" "$root/static/membership/.$asset.new"
+    mv -f "$root/static/membership/.$asset.new" "$root/static/membership/$asset"
+done
+for page in terms privacy support; do
+    install -d -m 0755 "$root/static/$page"
+    for source in "$repo/web/$page/"*; do
+        asset=${source##*/}
+        install -m 0644 "$source" "$root/static/$page/.$asset.new"
+        mv -f "$root/static/$page/.$asset.new" "$root/static/$page/$asset"
+    done
+done
+for asset in legal.css site-footer.css; do
+    install -m 0644 "$repo/web/$asset" "$root/static/.$asset.new"
+    mv -f "$root/static/.$asset.new" "$root/static/$asset"
+done
 for asset in chat.css chat.js; do
     if [[ -f "$repo/web/$asset" ]]; then
         install -m 0644 "$repo/web/$asset" "$root/static/.$asset.new"

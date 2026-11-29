@@ -3,30 +3,36 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import sqlite3
 import time
 import uuid
-from contextlib import aclosing, asynccontextmanager
+from contextlib import aclosing, asynccontextmanager, closing, contextmanager
+from dataclasses import asdict
 import anyio
 import httpx
 from typing import AsyncIterator
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.admin import router as admin_router
 from app.bridge import BridgeClient, BridgeError, create_bridge_client
 from app.config import Settings
 from app.db import cleanup, connect_db, init_db, recover_interrupted
+from app.identity import authenticated_user, install_identity
+from app.membership import production_membership
+from app.waffo import checkout_enabled, router as billing_router
+from app.models import CATALOG, DEFAULT_MODEL
 from app.schemas import CancelIn, ChatIn, SubmissionIn
 from app.security import (
     client_ip,
     enforce_rate_limit,
+    enforce_rate_limits,
     hash_ip,
     now_iso,
     require_access_code,
 )
 
-MODEL = "DeepSeek-V4.1-Flash-1017"
 SESSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 MAX_TURNS = 30
 MAX_INPUT_CHARS = 20_000
@@ -103,7 +109,7 @@ async def stream_chat(
             "meta",
             {
                 "session_id": session_id,
-                "model": MODEL,
+                "model": DEFAULT_MODEL,
                 "remaining_turns": max(0, MAX_TURNS - (turns + 1)),
             },
         )
@@ -192,7 +198,7 @@ async def stream_chat(
 
 
 class ChatResponse(StreamingResponse):
-    def __init__(self, iterator, upstream, release, **kwargs):
+    def __init__(self, iterator, upstream, release=None, **kwargs):
         self.upstream = upstream
         self.release = release
         super().__init__(iterator, **kwargs)
@@ -208,20 +214,56 @@ class ChatResponse(StreamingResponse):
                     try:
                         await self.upstream.__aexit__(None, None, None)
                     finally:
-                        self.release()
+                        if self.release is not None:
+                            self.release()
+
+
+def _limit_chat_ip(conn, request, settings, *, account=False):
+    ip_hash = hash_ip(client_ip(request), settings.ip_hash_salt)
+    if account:
+        enforce_rate_limits(conn, ip_hash, (("chat", 30, 600), ("chat_day", 100, 86400)))
+    else:
+        enforce_rate_limit(conn, "chat", ip_hash, 5, 600)
+        enforce_rate_limit(conn, "chat_day", ip_hash, 20, 86400)
+    return ip_hash
+
+
+def _account_session_id(value: str) -> str:
+    try:
+        return str(uuid.UUID(value))
+    except ValueError as exc:
+        raise HTTPException(422, detail={"code": "BAD_SESSION_ID"}) from exc
+
+
+async def _relay_account_events(events):
+    try:
+        async with aclosing(events):
+            async for event in events:
+                yield _sse(event["event"], event["data"])
+                if event["event"] == "done":
+                    return
+        code = "BRIDGE_EOF"
+    except httpx.HTTPError:
+        code = "BRIDGE_UNAVAILABLE"
+    yield _sse("error", {"code": code, "message": "bridge stream ended"})
+    yield _sse("done", {"ok": False})
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    if settings.chat_auth_mode not in {"neon", "legacy"}:
+        raise ValueError("CHAT_AUTH_MODE must be neon or legacy")
+    legacy_chat = settings.chat_auth_mode == "legacy"
     bridge = create_bridge_client(settings)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         conn = connect_db(settings.db_path)
         try:
-            init_db(conn)
-            recover_interrupted(conn)
-            cleanup(conn)
+            init_db(conn, legacy_chat=legacy_chat)
+            if legacy_chat:
+                recover_interrupted(conn)
+            cleanup(conn, legacy_chat=legacy_chat)
         finally:
             conn.close()
         yield
@@ -232,6 +274,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.bridge = bridge
     application.state.active_sessions = set()
     application.include_router(admin_router)
+    install_identity(application)
+
+    @application.exception_handler(BridgeError)
+    async def bridge_error(request, exc):
+        codes = {
+            "BUDGET_EXHAUSTED", "SESSION_BUSY", "SERVER_BUSY", "MODEL_PROXY_UNAVAILABLE",
+            "NOT_FOUND", "BAD_SESSION_ID", "TURN_LIMIT", "INPUT_LIMIT", "RATE_LIMIT",
+            "RATE_LIMITED", "MESSAGE_TOO_LONG", "BAD_MESSAGE", "BACKUP_BUSY", "RESULTS_UNAVAILABLE",
+            "MODEL_UNAVAILABLE", "UNKNOWN_MODEL",
+            "BAD_RESEARCH_REQUEST", "ALIGNMENT_NOT_FOUND", "INCOMPATIBLE_ALIGNMENT",
+        }
+        if exc.message in codes and 400 <= exc.status < 600:
+            headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after is not None else None
+            return JSONResponse({"detail": {"code": exc.message}}, status_code=exc.status, headers=headers)
+        return JSONResponse({"detail": {"code": "BRIDGE_UNAVAILABLE"}}, status_code=503)
 
     @application.middleware("http")
     async def origin_guard(request: Request, call_next):
@@ -248,7 +305,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             conn = connect_db(settings.db_path)
             try:
-                conn.execute("update chat_sessions set turns=turns where 0")
+                conn.execute("update rate_events set kind=kind where 0")
                 conn.rollback()
                 db_status = "ok"
             finally:
@@ -267,13 +324,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "status": "ok" if ok else "error", "db": db_status, "bridge": bridge_status,
         })
 
-    @application.post("/api/chat/unlock", dependencies=[Depends(require_access_code)])
+    legacy = APIRouter(dependencies=[Depends(require_access_code)])
+
+    @legacy.post("/api/chat/unlock")
     def unlock():
         return {"ok": True}
 
-    @application.post("/api/chat/stream", dependencies=[Depends(require_access_code)])
+    @legacy.post("/api/chat/stream")
     async def chat_stream(payload: ChatIn, request: Request):
         s = request.app.state.settings
+        if payload.model != DEFAULT_MODEL:
+            raise HTTPException(422, detail={"code": "UNKNOWN_MODEL"})
         session_id = payload.session_id or uuid.uuid4().hex
         if not SESSION_RE.match(session_id):
             raise HTTPException(
@@ -288,9 +349,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         conn = connect_db(s.db_path)
         try:
-            ip_hash = hash_ip(client_ip(request), s.ip_hash_salt)
-            enforce_rate_limit(conn, "chat", ip_hash, 5, 600)
-            enforce_rate_limit(conn, "chat_day", ip_hash, 20, 86400)
+            ip_hash = _limit_chat_ip(conn, request, s)
             session = conn.execute(
                 "select * from chat_sessions where id=?", (session_id,)
             ).fetchone()
@@ -325,11 +384,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             events = await upstream.__aenter__()
         except BaseException as exc:
             active.discard(session_id)
-            if isinstance(exc, BridgeError):
-                public_codes = {"BUDGET_EXHAUSTED", "SESSION_BUSY", "SERVER_BUSY", "MODEL_PROXY_UNAVAILABLE"}
-                if exc.message in public_codes:
-                    raise HTTPException(exc.status, detail={"code": exc.message}) from exc
-                raise HTTPException(503, detail={"code": "BRIDGE_UNAVAILABLE"}) from exc
             if isinstance(exc, httpx.HTTPError):
                 raise HTTPException(503, detail={"code": "BRIDGE_UNAVAILABLE"}) from exc
             raise
@@ -340,7 +394,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
-    @application.get("/api/chat/history", dependencies=[Depends(require_access_code)])
+    @legacy.get("/api/chat/history")
     def chat_history(request: Request):
         s = request.app.state.settings
         session_id = request.headers.get("x-session-id", "")
@@ -383,9 +437,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             conn.close()
 
-    @application.post("/api/chat/cancel", dependencies=[Depends(require_access_code)])
+    @legacy.post("/api/chat/cancel")
     async def chat_cancel(payload: CancelIn, request: Request):
-        s = request.app.state.settings
         try:
             await request.app.state.bridge.cancel(payload.session_id)
         except BridgeError as exc:
@@ -394,6 +447,79 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 detail={"error": "bridge_error", "code": f"BRIDGE_{exc.status}"},
             ) from exc
         return {"ok": True}
+
+    account = APIRouter(prefix="/api/chat")
+
+    @contextmanager
+    def account_db():
+        try:
+            with closing(connect_db(settings.db_path)) as conn:
+                yield conn
+        except sqlite3.Error as exc:
+            raise HTTPException(503, detail={"code": "GATEWAY_UNAVAILABLE"}) from exc
+
+    @account.get("/models")
+    def account_models(user: str = Depends(authenticated_user)):
+        with account_db() as conn:
+            member, expires = production_membership(conn, user)
+        return JSONResponse({
+            "default_model": DEFAULT_MODEL, "models": [asdict(m) for m in CATALOG.values()],
+            "member": member, "expires_at": expires, "checkout_url": "/membership/",
+            "checkout_enabled": checkout_enabled(user),
+        }, headers={"Cache-Control": "no-store"})
+
+    @account.post("/stream")
+    async def account_stream(payload: ChatIn, request: Request, user: str = Depends(authenticated_user)):
+        session_id = _account_session_id(payload.session_id) if payload.session_id else str(uuid.uuid4())
+        model = CATALOG.get(payload.model)
+        if model is None:
+            raise HTTPException(422, detail={"code": "UNKNOWN_MODEL"})
+        if not model.available:
+            raise HTTPException(503, detail={"code": "MODEL_UNAVAILABLE"})
+        with account_db() as conn:
+            if model.tier == "pro" and not production_membership(conn, user)[0]:
+                raise HTTPException(403, detail={"code": "MEMBERSHIP_REQUIRED"})
+            _limit_chat_ip(conn, request, settings, account=True)
+        upstream = request.app.state.bridge.open_account_stream(user, session_id, payload.message, model.id)
+        try:
+            events = await upstream.__aenter__()
+        except httpx.HTTPError as exc:
+            raise BridgeError(503, "bridge unavailable") from exc
+        return ChatResponse(
+            _relay_account_events(events), upstream,
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
+
+    @account.get("/history")
+    async def account_history(request: Request, user: str = Depends(authenticated_user)):
+        session_id = _account_session_id(request.headers.get("x-session-id", ""))
+        history = await request.app.state.bridge.account_history(user, session_id)
+        return JSONResponse(history, headers={"Cache-Control": "no-store"})
+
+    @account.get("/sessions")
+    async def account_sessions(request: Request, user: str = Depends(authenticated_user)):
+        sessions = await request.app.state.bridge.account_sessions(user)
+        return JSONResponse(sessions, headers={"Cache-Control": "no-store"})
+
+    @account.get("/results")
+    async def account_results(request: Request, user: str = Depends(authenticated_user)):
+        session_id = _account_session_id(request.headers.get("x-session-id", ""))
+        results = await request.app.state.bridge.account_results(user, session_id)
+        return JSONResponse(results, headers={"Cache-Control": "no-store"})
+
+    @account.get("/research/catalog")
+    async def research_catalog(request: Request, user: str = Depends(authenticated_user)):
+        catalog = await request.app.state.bridge.research_catalog(user)
+        return JSONResponse(catalog, headers={"Cache-Control": "no-store"})
+
+    @account.post("/cancel")
+    async def account_cancel(payload: CancelIn, request: Request, user: str = Depends(authenticated_user)):
+        return await request.app.state.bridge.account_cancel(user, _account_session_id(payload.session_id))
+
+    application.include_router(legacy if legacy_chat else account)
+    if not legacy_chat:
+        application.include_router(billing_router)
 
     @application.post("/api/submissions")
     def submit(payload: SubmissionIn, request: Request):

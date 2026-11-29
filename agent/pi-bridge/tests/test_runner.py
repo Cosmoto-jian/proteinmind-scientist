@@ -1,6 +1,6 @@
 import pytest
 
-from runner import build_command, redact, run_pi
+from runner import DEFAULT_MODEL, build_command, redact, run_pi
 
 
 @pytest.mark.asyncio
@@ -43,6 +43,7 @@ def test_build_command_never_includes_message(settings):
         settings.pi_web_run,
         "--supervised",
         "sess-1",
+        DEFAULT_MODEL,
     ]
     assert "hello" not in " ".join(cmd)
 
@@ -81,6 +82,19 @@ def test_redact_hides_credentials():
     assert "abc" not in out
     assert "sk-123" not in out
 
+
+def test_result_receipt_comes_from_a_successful_approved_structure_tool():
+    from runner import map_event
+
+    event = {"type": "tool_execution_end", "toolName": "public_structure",
+             "result": {"details": {"action": "6B3R"}}, "isError": False}
+    approved = map_event(event)[0]["data"]
+    assert approved["ok"] and approved["accession"] == "6B3R"
+    assert "accession" not in map_event({**event, "isError": True})[0]["data"]
+    event["result"]["details"]["action"] = "unlisted"
+    rejected = map_event(event)[0]["data"]
+    assert "accession" not in rejected and not rejected["ok"]
+
 @pytest.mark.asyncio
 async def test_budget_message_end_beats_settled_success(settings, tmp_path):
     script = tmp_path / "pi"
@@ -113,7 +127,10 @@ async def test_supervisor_reaps_term_resistant_tool(settings, tmp_path, stop_mod
     fake_pi.write_text(f"""#!{sys.executable}
 import json, os, signal, sys, time
 from pathlib import Path
+assert sys.argv[1:] == ["sample", "hy4"]
 assert sys.stdin.read() == "multi\\nline"
+with os.fdopen(int(os.environ["PM_WORKSPACE_CONTEXT_FD"]), encoding="utf-8") as workspace:
+    assert workspace.read() == "Verified workspace metadata."
 if os.fork() == 0:
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
     time.sleep(2.5)
@@ -127,13 +144,14 @@ time.sleep(10)
     wrapper.write_text(f"""#!{sys.executable}
 import runpy, sys
 assert sys.argv[1] == "--supervised"
-sys.exit(runpy.run_path({str(runner_dir/"pi-supervise.py")!r})["run"](sys.argv[2], {str(fake_pi)!r}))
+sys.exit(runpy.run_path({str(runner_dir/"pi-supervise.py")!r})["run"](sys.argv[2], sys.argv[3], command={str(fake_pi)!r}, models_path={str(runner_dir.parent/"pi-model-proxy"/"models.json")!r}))
 """)
     wrapper.chmod(0o755)
     settings.pi_web_run = str(wrapper)
     settings.sudo_path = str(fake_sudo)
     canceled = asyncio.Event()
-    rows = run_pi(settings, "sample", "multi\nline", canceled)
+    rows = run_pi(settings, "sample", "multi\nline", canceled, model="hy4",
+                  workspace_context="Verified workspace metadata.")
     assert (await anext(rows))["event"] == "status"
     if stop_mode == "cancel":
         canceled.set()
@@ -152,3 +170,25 @@ def test_output_limit_is_reported_even_when_only_reasoning_was_generated():
     }})
     assert [e["event"] for e in events] == ["usage", "error"]
     assert events[-1]["data"]["code"] == "OUTPUT_LIMIT"
+
+@pytest.mark.parametrize("value", ["", "--help", "gpt", "Gemini", "local/hy4", "HY4"])
+def test_reject_unlisted_model_at_launch(settings, value):
+    import subprocess
+    from pathlib import Path
+
+    with pytest.raises(ValueError):
+        build_command(settings, "sess-1", value)
+    wrapper = Path(__file__).resolve().parents[2] / "pi-web-run"
+    for args in [["sess-1", value], ["--supervised", "sess-1", value]]:
+        assert subprocess.run(["bash", wrapper, *args], capture_output=True).returncode == 2
+
+
+def test_supervisor_requires_exact_installed_model_before_launch(tmp_path):
+    import json
+    import runpy
+    from pathlib import Path
+
+    catalog = tmp_path / "models.json"
+    catalog.write_text(json.dumps({"providers": {"local": {"models": [{"id": DEFAULT_MODEL}]}}}))
+    run = runpy.run_path(str(Path(__file__).resolve().parents[1] / "pi-supervise.py"))["run"]
+    assert run("sess", "hy4", models_path=catalog, command="/does/not/exist") == 2

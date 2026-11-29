@@ -11,7 +11,7 @@ HEADERS = {"Authorization": "Bearer tok"}
 @pytest.fixture
 def client(settings, monkeypatch):
     async def catalog(_):
-        return "DeepSeek-V4.1-Flash-1017", True
+        return ("DeepSeek-V4.1-Flash-1017",), True
     monkeypatch.setattr("app._model_catalog", catalog)
     app = create_app(settings)
     with TestClient(app) as c:
@@ -20,7 +20,7 @@ def client(settings, monkeypatch):
 
 def test_health(client, monkeypatch):
     async def model(_):
-        return "DeepSeek-V4.1-Flash-1017", True
+        return ("DeepSeek-V4.1-Flash-1017",), True
     monkeypatch.setattr("app._version", lambda name: {"pi": "1.6.1", "node": "v22.23.5"}[name])
     monkeypatch.setattr("app._model_catalog", model)
     assert client.get("/health").status_code == 401
@@ -89,7 +89,7 @@ def test_cancel_sets_event(client):
 
 def test_preflight_rejects_exhausted_budget_without_starting_pi(client, monkeypatch):
     async def exhausted(_):
-        return "DeepSeek-V4.1-Flash-1017", False
+        return ("DeepSeek-V4.1-Flash-1017",), False
     monkeypatch.setattr("app._model_catalog", exhausted)
     response = client.post("/v1/chat/stream", headers=HEADERS, json={"session_id":"s","message":"hi"})
     assert response.status_code == 429

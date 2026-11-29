@@ -14,6 +14,23 @@ die() { printf '[install-node-pi] error: %s\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "run as root"
 [ "$(uname -s)" = "Linux" ] || die "this script must run on Linux"
 
+install_models() (
+  set -e
+  dest_dir="/home/piagent/.pi/agent"
+  tmp_model="$(mktemp "$dest_dir/.models.json.XXXXXX")"
+  trap 'rm -f -- "$tmp_model"' EXIT
+  install -m 0644 -o root -g root "$REPO_ROOT/agent/pi-model-proxy/models.json" "$tmp_model"
+  mv -fT -- "$tmp_model" "$dest_dir/models.json"
+)
+
+if [[ $# == 1 && $1 == --models-only ]]; then
+  install_models
+  log "updated /home/piagent/.pi/agent/models.json"
+  exit 0
+elif [[ $# != 0 ]]; then
+  die "usage: install-node-pi.sh [--models-only]"
+fi
+
 case "$(uname -m)" in
   x86_64) node_arch="linux-x64" ;;
   aarch64|arm64) node_arch="linux-arm64" ;;
@@ -123,32 +140,7 @@ cat >"$settings_tmp" <<'JSON'
 JSON
 install -m 0644 -o root -g root "$settings_tmp" /home/piagent/.pi/agent/settings.json
 
-models_tmp="$tmp_dir/models.json"
-cat >"$models_tmp" <<'JSON'
-{
-  "$schema": "https://pi.dev/schemas/models.schema.json",
-  "providers": {
-    "local": {
-      "name": "Local proxy",
-      "baseUrl": "http://127.0.0.1:9200/v1",
-      "api": "openai-completions",
-      "apiKey": "__DUMMY_KEY__",
-      "models": [
-        {
-          "id": "DeepSeek-V4.1-Flash-1017",
-          "name": "DeepSeek-V4.1-Flash-1017",
-          "contextWindow": 1000000,
-          "maxTokens": 8192,
-          "input": ["text"]
-        }
-      ]
-    }
-  }
-}
-JSON
-dummy_key="pi-""local-""client-key"
-sed -i "s/__DUMMY_KEY__/$dummy_key/" "$models_tmp"
-install -m 0644 -o root -g root "$models_tmp" /home/piagent/.pi/agent/models.json
+install_models
 
 install -m 0644 -o root -g root "$REPO_ROOT/agent/web-tools.mjs" /etc/pi-bridge/web-tools.mjs
 [ -f "$REPO_ROOT/agent/pi-web-run" ] || die "missing agent/pi-web-run"

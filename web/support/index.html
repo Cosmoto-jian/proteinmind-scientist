@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#f9f9f7"><title>联系支持 · ProteinMind Scientist</title>
+ <link rel="icon" href="/workspace/proteinmind.png">
+ <link rel="stylesheet" href="/site-footer.css"><link rel="stylesheet" href="./support.css">
+ <script src="./support.js" defer></script>
+</head>
+<body>
+<header class="site-head">
+ <a class="support-brand" href="/"><img src="/workspace/proteinmind.png" alt="">ProteinMind</a>
+ <button id="language" type="button" aria-label="Switch language">EN</button>
+</header>
+<main>
+ <h1 data-en="Contact support">联系支持</h1>
+ <p data-en="Send us a question about your account, subscription, or data. We’ll use your email to follow up.">提交账号、订阅或数据相关问题，我们会通过你提供的邮箱跟进。</p>
+ <p><span data-en="Support email">客服邮箱</span> <a href="mailto:hongzhi2323@gmail.com">hongzhi2323@gmail.com</a></p>
+ <form id="supportForm" method="post" action="/api/submissions">
+  <label><span data-en="Name">姓名</span><input name="name" maxlength="80" autocomplete="name" required></label>
+  <label><span data-en="Reply email">回复邮箱</span><input name="email" maxlength="254" type="email" autocomplete="email" required></label>
+  <label><span data-en="Topic">问题类型</span><select name="interest" required>
+   <option value="support:product" data-en="Product and account">产品与账号</option>
+   <option value="support:billing" data-en="Billing and refunds">账单与退款</option>
+   <option value="support:privacy" data-en="Privacy and data rights">隐私及数据权利</option>
+  </select></label>
+  <label><span data-en="Message">问题描述</span><textarea name="message" maxlength="1000" rows="5" required aria-describedby="messageHint"></textarea></label>
+  <p class="muted" id="messageHint" data-en="For a billing question, include your order number if available. Keep passwords, verification codes, and full card details private.">账单问题可附上订单号。请勿提交密码、验证码或完整银行卡信息。</p>
+  <label hidden>Website<input name="website" tabindex="-1" autocomplete="off"></label>
+  <label class="support-consent"><input name="consent" type="checkbox" required><span data-en="I agree to be contacted by email about this request.">我同意通过上述邮箱接收此请求的回复。</span></label>
+  <button class="support-button" type="submit" data-en="Send request">提交请求</button>
+  <p id="supportStatus" role="status" tabindex="-1"></p>
+ </form>
+</main>
+<footer class="site-footer" aria-label="服务信息"><a href="/terms/" data-en="Terms of Service">服务条款</a><a href="/privacy/" data-en="Privacy Policy">隐私政策</a><a href="/support/" aria-current="page" data-en="Contact support">联系支持</a></footer>
+</body>
+</html>

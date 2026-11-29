@@ -1,0 +1,58 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "local": {
+      "name": "Local proxy",
+      "baseUrl": "http://127.0.0.1:9200/v1",
+      "api": "openai-completions",
+      "apiKey": "pi-local-client-key",
+      "models": [
+        {
+          "id": "DeepSeek-V4.1-Flash-1017",
+          "name": "DeepSeek-V4.1-Flash-1017",
+          "contextWindow": 1000000,
+          "maxTokens": 8192,
+          "input": [
+            "text"
+          ]
+        },
+        {
+          "id": "GLM-5.3-flash",
+          "name": "GLM-5.3-flash",
+          "contextWindow": 65536,
+          "maxTokens": 8192,
+          "input": [
+            "text"
+          ]
+        },
+        {
+          "id": "hy4",
+          "name": "hy4",
+          "contextWindow": 65536,
+          "maxTokens": 8192,
+          "input": [
+            "text"
+          ]
+        },
+        {
+          "id": "claude-sonnet-5",
+          "name": "claude-sonnet-5",
+          "contextWindow": 65536,
+          "maxTokens": 8192,
+          "input": [
+            "text"
+          ]
+        },
+        {
+          "id": "claude-opus-5-5",
+          "name": "claude-opus-5-5",
+          "contextWindow": 65536,
+          "maxTokens": 8192,
+          "input": [
+            "text"
+          ]
+        }
+      ]
+    }
+  }
+}

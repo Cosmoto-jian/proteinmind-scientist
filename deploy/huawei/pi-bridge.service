@@ -8,9 +8,12 @@ Wants=network-online.target pi-model-proxy.service
 Type=simple
 User=pibridge
 Group=pibridge
+SupplementaryGroups=piagent
 WorkingDirectory=/opt/pi-bridge
 Environment=PYTHONDONTWRITEBYTECODE=1
 EnvironmentFile=/etc/pi-bridge/bridge.env
+EnvironmentFile=-/etc/pi-bridge/backup.env
+EnvironmentFile=-/etc/pi-bridge/provider.env
 ExecStart=/opt/pi-bridge/venv/bin/uvicorn app:app --host 127.0.0.1 --port 9101 --workers 1
 Restart=on-failure
 RestartSec=2
@@ -19,7 +22,7 @@ TimeoutStopSec=20
 ProtectSystem=full
 ProtectHome=read-only
 PrivateTmp=true
-ReadWritePaths=/var/lib/pi-bridge/sessions /srv/pi-workspace
+ReadWritePaths=/var/lib/pi-bridge/accounts /var/lib/pi-bridge/sessions /srv/pi-workspace
 LimitNOFILE=8192
 # sudo must be able to switch to piagent; do not set NoNewPrivileges here.
 

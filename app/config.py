@@ -23,6 +23,7 @@ class Settings:
     ip_hash_salt: str = ""
     allowed_origins: tuple[str, ...] = ()
     serve_static: bool = False
+    chat_auth_mode: str = "neon"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -42,4 +43,5 @@ class Settings:
             ip_hash_salt=os.getenv("IP_HASH_SALT", ""),
             allowed_origins=origins,
             serve_static=_env_bool(os.getenv("SERVE_STATIC"), False),
+            chat_auth_mode=os.getenv("CHAT_AUTH_MODE", "neon").strip().lower(),
         )

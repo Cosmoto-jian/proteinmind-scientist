@@ -14,7 +14,9 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from budget import Budget
 
-MODEL = "DeepSeek-V4.1-Flash-1017"
+# The installer copies this root-owned catalog to the local Pi provider directory.
+_provider = json.loads(Path(__file__).with_name("models.json").read_text())["providers"]["local"]
+MODELS = tuple(item["id"] for item in _provider["models"])
 MAX_TOKENS = 8192
 
 
@@ -22,7 +24,6 @@ MAX_TOKENS = 8192
 class Settings:
     autodl_api_key: str = ""
     autodl_base_url: str = "https://www.autodl.art/api/v1"
-    autodl_model: str = MODEL
     token_limit: int = 2_000_000
     request_limit: int = 500
     usage_path: Path = Path("/var/lib/pi-proxy/usage.json")
@@ -33,7 +34,6 @@ class Settings:
         return cls(
             autodl_api_key=os.getenv("AUTODL_API_KEY", ""),
             autodl_base_url=os.getenv("AUTODL_BASE_URL", "https://www.autodl.art/api/v1"),
-            autodl_model=os.getenv("AUTODL_MODEL", MODEL),
             token_limit=int(os.getenv("DAILY_TOKEN_BUDGET", "2000000")),
             request_limit=int(os.getenv("DAILY_REQUEST_BUDGET", "500")),
             usage_path=Path(os.getenv("USAGE_PATH", "/var/lib/pi-proxy/usage.json")),
@@ -77,7 +77,7 @@ def create_app(
         return {
             "object": "list",
             "budget_available": budget.available(),
-            "data": [{"id": settings.autodl_model, "object": "model"}],
+            "data": [{"id": model, "object": "model"} for model in MODELS],
         }
 
     @app.post("/v1/chat/completions")
@@ -101,7 +101,7 @@ def create_app(
                 status_code=400,
                 content={"error": {"message": "bad body", "type": "invalid_request_error"}},
             )
-        if payload.get("model") != settings.autodl_model:
+        if payload.get("model") not in MODELS:
             return JSONResponse(
                 status_code=400,
                 content={
@@ -178,18 +178,21 @@ class AccountedStream(StreamingResponse):
         self.budget = budget
         self.reservation = reservation
         self.tokens = None
+        self.completed = False
         super().__init__(self.lines(), media_type="text/event-stream",
                          headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     async def lines(self):
         async for line in self.upstream.aiter_lines():
-            if line.startswith("data:"):
+            if line.startswith("data:") and line[5:].strip() == "[DONE]":
+                self.completed = True
+            elif line.startswith("data:"):
                 try:
-                    count = _usage(json.loads(line[5:]))
-                    if count is not None:
-                        self.tokens = count
+                    # Some providers stream intermediate counts. Only the final chunk
+                    # before [DONE] can reduce the reservation.
+                    self.tokens = _usage(json.loads(line[5:]))
                 except ValueError:
-                    pass
+                    self.tokens = None
             yield (line + "\n").encode()
 
     async def __call__(self, scope, receive, send):
@@ -200,7 +203,7 @@ class AccountedStream(StreamingResponse):
                 try:
                     await self.upstream.aclose()
                 finally:
-                    if self.tokens is not None:
+                    if self.completed and self.tokens is not None:
                         self.budget.settle(self.reservation, self.tokens)
 
 

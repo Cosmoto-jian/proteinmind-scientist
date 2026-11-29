@@ -9,6 +9,7 @@ from app.main import create_app
 @pytest.fixture
 def settings(tmp_path):
     s = Settings.from_env()
+    s.chat_auth_mode = "legacy"
     s.db_path = tmp_path / "test.db"
     s.static_dir = tmp_path / "static"
     s.allowed_origins = ("https://proteinmind.cn", "https://www.proteinmind.cn")

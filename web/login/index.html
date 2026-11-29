@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>登录 · ProteinMind Scientist</title><link rel="icon" href="/workspace/proteinmind.png"><link rel="stylesheet" href="./login.css"><script src="./login.js" defer></script><link rel="stylesheet" href="/site-footer.css"></head>
+<body>
+<header><a class="brand" href="/"><img src="/workspace/proteinmind.png" alt="">ProteinMind</a><button id="language" type="button" aria-label="Switch language">EN</button></header>
+<main>
+ <img class="mark" src="/workspace/proteinmind.png" alt="">
+ <h1 id="title">进入研究工作区</h1>
+ <p id="intro"></p>
+ <div id="authControls" hidden>
+  <div id="providers">
+   <button class="google" id="google" type="button"><img class="google-mark" src="./google-g.png" alt="" width="20" height="20"><span data-en="Continue with Google">使用 Google 登录</span></button>
+   <div class="divider"><span data-en="or use email">或使用邮箱</span></div>
+   <div class="tabs"><button id="signin" type="button" data-en="Sign in">登录</button><button id="signup" type="button" data-en="Register">注册</button></div>
+  </div>
+  <form id="authForm">
+   <label id="nameRow" hidden><span data-en="Name">称呼</span><input id="name" maxlength="80" autocomplete="name"></label>
+   <label><span data-en="Email">邮箱</span><input id="email" type="email" maxlength="254" required autocomplete="email"></label>
+   <label id="pwRow"><span data-en="Password">密码</span><input id="password" type="password" maxlength="128" required autocomplete="current-password"></label>
+   <label id="otpRow" hidden><span data-en="Email verification code">邮箱验证码</span><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label>
+   <button id="submit" class="primary">登录</button>
+  </form>
+  <div class="links"><button id="resend" type="button" hidden data-en="Resend verification email">重新发送验证邮件</button><button id="back" type="button" hidden data-en="Back to sign in">返回登录</button></div>
+ </div>
+ <p class="status" role="status" id="feedback"></p>
+ <button id="retryLogin" type="button" hidden data-en="Retry">重试</button>
+</main>
+<footer class="site-footer" aria-label="服务信息" data-en-aria="Service information"><a href="/terms/" data-en="Terms of Service">服务条款</a><a href="/privacy/" data-en="Privacy Policy">隐私政策</a><a href="/support/" data-en="Contact support">联系支持</a></footer></body></html>

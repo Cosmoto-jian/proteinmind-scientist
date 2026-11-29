@@ -1,0 +1,13 @@
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 5px 12px;
+  border-top: 1px solid rgba(15,23,42,.12);
+  color: #556170;
+  font-size: 12px;
+}
+.site-footer a { display: inline-flex; align-items: center; min-height: 32px; color: inherit; text-underline-offset: 3px }
+.site-footer a:hover { color: #1e3a5f }

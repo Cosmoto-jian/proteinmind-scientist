@@ -1,6 +1,5 @@
 """Initialize production credentials. Read one bridge token from standard input."""
 
-import hashlib
 import hmac
 import os
 import re
@@ -11,7 +10,6 @@ from pathlib import Path
 
 SITE = Path("/srv/proteinmind")
 ENV = SITE / ".env"
-ACCESS = Path("/root/proteinmind-access-code")
 
 
 def write_private(path, value):
@@ -26,10 +24,6 @@ def write_private(path, value):
             tmp.unlink(missing_ok=True)
 
 
-def code_hash(code, salt):
-    return hashlib.scrypt(code.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1, dklen=32).hex()
-
-
 def main():
     os.umask(0o077)
     token = sys.stdin.read(200).strip()
@@ -39,23 +33,16 @@ def main():
         fields = dict(line.split("=", 1) for line in ENV.read_text().splitlines() if line)
         if not hmac.compare_digest(token, fields.get("BRIDGE_TOKEN", "")):
             raise SystemExit("Existing bridge token differs; use the rotation procedure")
-        if not ACCESS.is_file() or not hmac.compare_digest(
-            code_hash(ACCESS.read_text().strip(), fields["CHAT_ACCESS_CODE_SALT"]),
-            fields["CHAT_ACCESS_CODE_HASH"],
-        ):
-            raise SystemExit("Saved access code and environment disagree")
         return
-    if not ACCESS.exists():
-        write_private(ACCESS, secrets.token_urlsafe(18) + "\n")
-    code = ACCESS.read_text().strip()
-    if not code:
-        raise SystemExit("Saved access code file is empty")
-    salt = secrets.token_hex(16)
+    auth_base = os.environ.get("NEON_AUTH_BASE_URL", "").strip().rstrip("/")
+    if not re.fullmatch(r"https://[a-zA-Z0-9.-]+/[a-zA-Z0-9_-]+/auth", auth_base):
+        raise SystemExit("Set NEON_AUTH_BASE_URL to the project's managed auth URL")
     fields = {
         "DB_PATH": "/srv/proteinmind/data/proteinmind.db",
         "STATIC_DIR": "/srv/proteinmind/static",
-        "CHAT_ACCESS_CODE_HASH": code_hash(code, salt),
-        "CHAT_ACCESS_CODE_SALT": salt,
+        "CHAT_AUTH_MODE": "neon",
+        "NEON_AUTH_BASE_URL": auth_base,
+        "PROTEINMIND_PUBLIC_ORIGIN": "https://proteinmind.cn",
         "ADMIN_TOKEN": secrets.token_urlsafe(32),
         "BRIDGE_URL": "http://127.0.0.1:9101",
         "BRIDGE_TOKEN": token,

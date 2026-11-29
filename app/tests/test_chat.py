@@ -230,3 +230,12 @@ async def test_partial_text_and_tools_durable_before_terminal(settings, db, monk
         assert json.loads(saved()["tool_log_json"])[0]["summary"] == "uptime"
     finally:
         await rows.aclose()
+
+
+def test_legacy_rejects_alternate_model_before_quota(client, settings, db):
+    code = set_code(settings)
+    response = client.post("/api/chat/stream", headers={"X-Access-Code": code},
+                           json={"message": "hi", "model": "hy4"})
+    assert response.status_code == 422
+    assert db.execute("SELECT count(*) FROM rate_events").fetchone()[0] == 0
+    assert db.execute("SELECT count(*) FROM chat_sessions").fetchone()[0] == 0

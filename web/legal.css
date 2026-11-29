@@ -1,0 +1,132 @@
+:root {
+  color-scheme: light;
+  --paper: #f9f9f7;
+  --ink: #111827;
+  --muted: #515e6d;
+  --blue: #1e3a5f;
+  --line: rgba(15, 23, 42, .14);
+  --wash: #eef0eb;
+  font-family: Manrope, "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.7;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.header-bar, .legal-footer {
+  border-block-end: 1px solid var(--line);
+}
+
+.bar-inner {
+  max-width: 76rem;
+  min-height: 60px;
+  padding: 8px clamp(18px, 4vw, 42px);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.brand img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.language-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.language-links a {
+  display: block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  text-decoration: none;
+  font-size: .82rem;
+  font-weight: 650;
+}
+
+#en:not(:target) ~ .header-bar a[href="#zh"],
+#en:target ~ .header-bar a[href="#en"] {
+  color: var(--blue);
+  background: var(--wash);
+}
+
+.language-target { position: absolute; inset-block-start: 0; }
+
+.policy-en { display: none; }
+
+#en:target ~ main .policy-zh,
+#en:target ~ .legal-footer .policy-zh { display: none; }
+
+#en:target ~ main .policy-en,
+#en:target ~ .legal-footer .policy-en { display: block; }
+
+#en:target ~ .legal-footer nav.policy-en { display: flex; }
+
+main {
+  flex: 1;
+  width: min(100%, 51rem);
+  margin-inline: auto;
+  padding: clamp(34px, 7vw, 84px) clamp(20px, 6vw, 60px);
+  overflow-wrap: anywhere;
+}
+
+article > header {
+  border-block-end: 1px solid var(--line);
+  padding-block-end: 20px;
+  margin-block-end: 30px;
+}
+
+h1, h2, p, ul { margin: 0; }
+
+h1, h2 {
+  font-family: Newsreader, "Noto Serif SC", Georgia, "Songti SC", SimSun, serif;
+  line-height: 1.25;
+  font-weight: 550;
+}
+
+h1 { font-size: clamp(2rem, 6vw, 3.4rem); }
+h2 { font-size: clamp(1.28rem, 3vw, 1.6rem); margin-block-end: .5rem; }
+p + p, p + ul, li + li { margin-block-start: .55rem; }
+ul { padding-inline-start: 1.35rem; }
+section + section { margin-block-start: 1.9rem; }
+.updated { color: var(--muted); font-size: .88rem; margin-block-start: .5rem; }
+a { color: var(--blue); text-underline-offset: .18em; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+.legal-footer { border-block: 1px solid var(--line) 0; }
+.legal-footer p { color: var(--muted); font-size: .85rem; }
+.legal-footer nav { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: .9rem; }
+.legal-footer nav.policy-en { display: none; }
+
+@media (max-width: 400px) {
+  .bar-inner { gap: 6px 12px; }
+  .language-links a { padding-inline: 7px; }
+}

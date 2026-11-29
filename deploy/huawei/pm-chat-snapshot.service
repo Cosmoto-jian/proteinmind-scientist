@@ -1,0 +1,11 @@
+[Unit]
+Description=Encrypt Huawei chat recovery set
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 /usr/local/libexec/create-chat-backup.py
+TimeoutStartSec=20min
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=true
+ReadWritePaths=/run /var/lib/pi-bridge/backup /var/lib/pi-bridge/accounts

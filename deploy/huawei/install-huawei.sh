@@ -58,6 +58,7 @@ for user in piagent pibridge piproxy tunnel; do
 done
 install -d -m 0711 -o root -g root /etc/pi-bridge
 install -d -m 0711 -o root -g root /var/lib/pi-bridge
+install -d -m 0700 -o pibridge -g pibridge /var/lib/pi-bridge/accounts
 install -d -m 0750 -o piagent -g pibridge /var/lib/pi-bridge/sessions
 install -d -m 0700 -o piproxy -g piproxy /var/lib/pi-proxy
 
@@ -93,6 +94,28 @@ install_venv "$PROXY_DST"
 log "installing bridge code"
 copy_tree "$BRIDGE_SRC" "$BRIDGE_DST"
 install_venv "$BRIDGE_DST"
+
+log "installing the public structure and MSA skills"
+if [ ! -x /usr/bin/mmseqs ] || [ ! -x /usr/bin/hmmalign ]; then
+  DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get -y --no-install-recommends install mmseqs2 hmmer
+fi
+install -d -m 0755 /etc/pi-bridge/{skills,structures}
+cp -a "$REPO_ROOT/agent/skills/." /etc/pi-bridge/skills/
+chown -R root:root /etc/pi-bridge/skills
+chmod -R u=rwX,go=rX /etc/pi-bridge/skills
+piezo_file=/etc/pi-bridge/structures/6B3R.cif.gz
+piezo_sha=2a10fbe7e68440a99d8781834555d122471f3dde783e4adfb0abea52497ce2ce
+if ! printf '%s  %s\n' "$piezo_sha" "$piezo_file" | sha256sum -c --status; then
+  piezo_stage="$(mktemp /etc/pi-bridge/structures/.6B3R.XXXXXX)"
+  trap 'rm -f "$piezo_stage"' EXIT
+  curl --fail --silent --show-error --max-time 40 --retry 2 --max-filesize 2000000 \
+    --output "$piezo_stage" https://files.rcsb.org/download/6B3R.cif.gz
+  printf '%s  %s\n' "$piezo_sha" "$piezo_stage" | sha256sum -c --status \
+    || die "public 6B3R entry does not match the approved snapshot"
+  chmod 0644 "$piezo_stage"
+  mv -T "$piezo_stage" "$piezo_file"
+  trap - EXIT
+fi
 
 bridge_env="/etc/pi-bridge/bridge.env"
 if [ -f "$bridge_env" ]; then
@@ -145,6 +168,31 @@ systemctl enable pi-model-proxy.service
 systemctl restart pi-model-proxy.service
 systemctl is-active --quiet pi-model-proxy.service \
   || die "pi-model-proxy failed to start; inspect: journalctl -u pi-model-proxy"
+
+log "configuring the bridge's private endpoint filter"
+proxy_pid="$(systemctl show -p MainPID --value pi-model-proxy.service)"
+PYTHONPATH="$PROXY_DST" "$PROXY_DST/venv/bin/python" - "$proxy_pid" <<'PY'
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from app import Settings
+
+prefix = b"AUTODL_BASE_URL="
+for entry in Path(f"/proc/{int(sys.argv[1])}/environ").read_bytes().split(b"\0"):
+    if entry.startswith(prefix):
+        os.environ["AUTODL_BASE_URL"] = entry[len(prefix):].decode()
+        break
+hostname = urlsplit(Settings.from_env().autodl_base_url).hostname or ""
+if not re.fullmatch(r"[a-z0-9.-]+", hostname):
+    raise SystemExit("invalid private provider hostname")
+os.umask(0o077)
+stage = Path("/etc/pi-bridge/.provider.env.new")
+stage.write_text(f"PROVIDER_HOSTNAME={hostname}\n")
+stage.replace("/etc/pi-bridge/provider.env")
+PY
 systemctl enable pi-bridge.service
 systemctl enable pi-cleanup.timer pm-ppb.socket
 if [ -s /etc/pi-bridge/ppb.basic ]; then systemctl start pm-ppb.socket; fi

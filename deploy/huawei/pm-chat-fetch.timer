@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily chat fetch
+[Timer]
+OnCalendar=*-*-* 03:05:00 Asia/Shanghai
+Persistent=true
+[Install]
+WantedBy=timers.target

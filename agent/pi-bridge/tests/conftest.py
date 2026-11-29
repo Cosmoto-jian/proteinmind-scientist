@@ -6,8 +6,9 @@ from runner import Settings
 
 
 @pytest.fixture
-def settings():
+def settings(tmp_path):
     return Settings(
+        account_db=tmp_path / "chat.db",
         bridge_token="tok",
         pi_web_run=str(Path(__file__).parent / "fake_pi.sh"),
         sudo_path="",

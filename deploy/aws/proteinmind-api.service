@@ -7,6 +7,7 @@ User=proteinmind
 Group=proteinmind
 WorkingDirectory=/srv/proteinmind/src
 EnvironmentFile=/srv/proteinmind/.env
+EnvironmentFile=-/etc/proteinmind/waffo.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/srv/proteinmind/.venv/bin/python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8010 --workers 1 --no-proxy-headers --no-access-log
 Restart=on-failure

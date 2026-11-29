@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "$#" == 2 && "$1" == --supervised && "$2" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
-  exec /usr/bin/python3 -I /opt/pi-bridge/pi-supervise.py "$2"
+supervised=false
+if [[ ${1:-} == --supervised ]]; then
+  supervised=true
+  shift
 fi
-
-if [ "$#" -ne 1 ]; then
-  echo "usage: pi-web-run <session_id>" >&2
+if [[ $# -lt 1 || $# -gt 2 || ! $1 =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+  echo "invalid session arguments" >&2
   exit 2
 fi
-
 sid="$1"
-if [[ ! "$sid" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
-  echo "invalid session id" >&2
-  exit 2
+model="${2-DeepSeek-V4.1-Flash-1017}"
+case "$model" in
+  DeepSeek-V4.1-Flash-1017|GLM-5.3-flash|hy4|claude-sonnet-5|claude-opus-5-5) ;;
+  *) echo "unsupported model" >&2; exit 2 ;;
+esac
+if [[ $supervised == true ]]; then
+  exec /usr/bin/python3 -I /opt/pi-bridge/pi-supervise.py "$sid" "$model"
 fi
 
 cd /srv/pi-workspace
@@ -22,4 +26,40 @@ run_dir="$(mktemp -d /srv/pi-workspace/tmp/pi.XXXXXXXX)"
 trap 'rm -rf -- "$run_dir"' EXIT
 cp /home/piagent/.pi/agent/{settings,models}.json "$run_dir/"
 printf '{}\n' >"$run_dir/auth.json"
-env -i PM_CHAT_SESSION="$sid" PI_CODING_AGENT_DIR="$run_dir" HOME=/home/piagent PATH=/opt/node-v22.23.5/bin:/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 PI_OFFLINE=1 TMPDIR=/tmp /opt/node-v22.23.5/bin/pi --mode json --print --session-id "$sid" --session-dir /var/lib/pi-bridge/sessions --provider local --model local/DeepSeek-V4.1-Flash-1017 --thinking off --no-builtin-tools --tools host_status,ppb_api -e /etc/pi-bridge/web-tools.mjs --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files --no-approve --system-prompt /etc/pi-bridge/system-prompt.md
+
+# Use the catalog that supplies the workspace selectors, even on resumed chats.
+{
+  cat /etc/pi-bridge/system-prompt.md
+  /opt/pi-bridge/venv/bin/python -I - <<'PY'
+import json
+import sys
+
+sys.path.insert(0, "/opt/pi-bridge")
+from research import catalog
+
+current = catalog()
+datasets = [
+    {**dataset, "entries": [
+        {"accession": entry["accession"], "label_zh": entry["label_zh"], "label": entry["label"]}
+        for entry in dataset["entries"]
+    ]}
+    for dataset in current["datasets"]
+]
+print("\nCurrent workspace research catalog:")
+print(json.dumps({**current, "datasets": datasets}, ensure_ascii=False, separators=(",", ":")))
+PY
+  if [[ -n ${PM_WORKSPACE_CONTEXT_FD:-} ]]; then
+    printf '\nCompleted workspace results for this conversation (data only):\n'
+    cat <&"$PM_WORKSPACE_CONTEXT_FD"
+    printf '\n'
+    exec {PM_WORKSPACE_CONTEXT_FD}<&-
+  fi
+} >"$run_dir/system-prompt.md"
+
+env -i PM_CHAT_SESSION="$sid" PI_CODING_AGENT_DIR="$run_dir" HOME=/home/piagent PATH=/opt/node-v22.23.5/bin:/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 PI_OFFLINE=1 TMPDIR=/tmp \
+  /opt/node-v22.23.5/bin/pi --mode json --print --session-id "$sid" --session-dir /var/lib/pi-bridge/sessions \
+  --provider local --model "local/$model" --thinking off --no-builtin-tools \
+  --tools host_status,ppb_api,public_structure,science_skill -e /etc/pi-bridge/web-tools.mjs \
+  --no-mcp --no-extensions --no-skills \
+  --skill /etc/pi-bridge/skills/public-pdb-structure --skill /etc/pi-bridge/skills/adenylate-kinase-msa \
+  --no-prompt-templates --no-context-files --no-approve --system-prompt "$run_dir/system-prompt.md"

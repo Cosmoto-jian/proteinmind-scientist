@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex"><meta name="theme-color" content="#f9f9f7">
+  <title>研究工作区 · ProteinMind Scientist</title>
+  <link rel="icon" href="./proteinmind.png"><link rel="stylesheet" href="./workspace.css?v=research1">
+  <link rel="stylesheet" href="./results.css?v=research1">
+  <link rel="stylesheet" href="/site-footer.css">
+  <script src="./molecular.js?v=piezo1" defer></script>
+  <script src="./results.js?v=piezo1" defer></script>
+  <script src="./research.js?v=research2" defer></script>
+  <script src="./workspace.js?v=quota1" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v2M3 9h18l-2 10H3Z"/></symbol>
+ <symbol id="bolt" viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-13h-7z"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 1c0 2-2.5 2-2.5 4m0 3h.01"/></symbol>
+ <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="send" viewBox="0 0 24 24"><path d="m3 10 18-7-6.7 18-3.2-8zM11 13 21 3"/></symbol>
+ <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 4z"/></symbol>
+ <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+ <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="chart" viewBox="0 0 24 24"><path d="M4 4v16h16M8 16l4-5 3 2 5-7"/></symbol>
+ <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-13-2L4 9m0-5v5h5m-5 7a8 8 0 0 0 13 2l3-3m0 5v-5h-5"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+ <symbol id="structure" viewBox="0 0 48 48"><path d="m8 28 9-14 13-4 10 8-4 14-13 6-8-6 3-10 12-4 8 5M8 28l4 9 11 1"/><circle cx="8" cy="28" r="2"/><circle cx="17" cy="14" r="2"/><circle cx="30" cy="10" r="2"/><circle cx="40" cy="18" r="2"/><circle cx="36" cy="32" r="2"/><circle cx="23" cy="38" r="2"/></symbol>
+ <symbol id="keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h1m3 0h1m3 0h1m3 0h.1M7 15h10"/></symbol>
+</svg>
+<div id="appShell" hidden>
+ <nav class="rail" aria-label="Workspace navigation">
+  <a href="/" class="brand" title="ProteinMind"><img src="./proteinmind.png" alt="ProteinMind"></a>
+  <div class="rail-links">
+   <button id="tasksNav" aria-controls="sidebar" aria-expanded="true"><span class="rail-icon"><svg><use href="#folder"/></svg></span><span data-en="Tasks">任务</span></button>
+   <button id="toolsNav"><span class="rail-icon"><svg><use href="#bolt"/></svg></span><span data-en="Tools">工具</span></button>
+  </div>
+  <div class="rail-bottom">
+   <button id="helpNav"><span class="rail-icon"><svg><use href="#help"/></svg></span><span data-en="Help">帮助</span></button>
+   <button id="openSettings" class="avatar-button" type="button" aria-label="账号设置" aria-haspopup="dialog" aria-controls="settingsDialog">
+    <span class="account-avatar" aria-hidden="true">PM</span>
+   </button>
+  </div>
+ </nav>
+ <button id="scrim" class="scrim" aria-label="Close sidebar" tabindex="-1" hidden></button>
+ <aside id="sidebar">
+  <header class="side-head"><div><span class="wordmark">ProteinMind</span><h2 data-en="Research workspace">研究工作区</h2></div><button id="hideSide" class="icon-btn" aria-label="收起侧栏" data-en-aria="Collapse sidebar"><svg><use href="#panel"/></svg></button></header>
+  <label class="search"><svg><use href="#search"/></svg><input id="searchInput" type="search" aria-label="搜索对话" data-en-aria="Search chats" placeholder="搜索对话"></label>
+  <button id="newChat" class="new-chat"><svg><use href="#plus"/></svg><span data-en="New chat">新建对话</span></button>
+  <details class="history-section" open><summary><svg class="chev"><use href="#chevron"/></svg><span data-en="Recent chats">最近对话</span></summary><div id="recentChats"></div><p id="emptyList" class="muted"></p></details>
+ </aside>
+ <main id="main">
+  <div class="topbar"><button id="openSide" class="icon-btn" aria-label="展开侧栏" data-en-aria="Open sidebar"><svg><use href="#panel"/></svg></button><span id="threadTitle"></span><button id="resultsToggle" class="results-toggle" type="button" aria-controls="resultsPanel" aria-expanded="false" hidden><svg aria-hidden="true"><use href="#chart"/></svg><span data-en="Results">结果</span><i aria-hidden="true" hidden></i></button><a href="/" class="home-link" aria-label="ProteinMind home"><img src="./proteinmind.png" alt=""></a></div>
+  <section class="desk">
+   <div class="welcome" id="welcome"><div class="greeting"><img src="./proteinmind.png" alt=""><h1 data-en="Hello, researcher.">你好，研究者</h1></div><p data-en="I’m ProteinMind Agent. What would you like to investigate?">我是 ProteinMind Agent，今天想一起研究什么？</p></div>
+   <div id="chatTranscript" role="log" aria-label="对话" aria-live="off" tabindex="0"></div>
+   <div class="entry">
+    <form id="chatComposer"><textarea id="chatInput" rows="3" maxlength="4000" aria-label="发送研究问题" data-en-aria="Research question" placeholder="描述你的研究问题，或继续上一次任务…" required></textarea><div class="composer-bar"><button type="button" id="suggest" class="icon-btn" aria-label="选择示例问题" data-en-aria="Choose a prompt"><svg><use href="#plus"/></svg></button><div class="composer-end"><button type="button" id="chooseModel" class="model-trigger" aria-haspopup="dialog" aria-controls="modelDialog"><span id="currentModel">DeepSeek V4.1</span><svg aria-hidden="true"><use href="#chevron"/></svg></button><button id="chatStop" type="button" class="send-btn" aria-label="停止生成" data-en-aria="Stop generation" hidden><svg><use href="#stop"/></svg></button><button id="chatSend" class="send-btn" aria-label="发送" data-en-aria="Send" disabled><svg><use href="#send"/></svg></button></div></div></form>
+    <div class="meta"><span id="chatStatus" role="status"></span><span id="turnsLeft"></span></div>
+   </div>
+   <details id="toolPanel" class="fold"><summary><svg class="chev"><use href="#chevron"/></svg><svg><use href="#grid"/></svg><span data-en="Research tools">研究工具</span></summary><div class="tool-options">
+    <button data-prompt="structure"><strong data-en="PDB structure">PDB 结构</strong><span data-en="View the 3D structure of mouse Piezo1 (6B3R)">查看小鼠 Piezo1（6B3R）的三维结构</span></button>
+    <button id="openMsaResearch" type="button" aria-haspopup="dialog" aria-controls="researchDialog" hidden><strong data-en="Multiple sequence alignment">多序列比对</strong><span data-en="Align reviewed sequences with MMseqs2 or HMMER">用 MMseqs2 或 HMMER 比对已审核序列</span></button>
+    <button id="openPairResearch" type="button" aria-haspopup="dialog" aria-controls="researchDialog" hidden><strong data-en="PPB structure pairing">PPB 结构配对</strong><span data-en="Select two structures and reuse or generate an MSA">选择两个结构，复用或生成 MSA</span></button>
+    <button data-prompt="host"><strong data-en="Host status">主机状态</strong><span data-en="Check the compute host and running services">查看计算主机与运行中的服务</span></button>
+   </div></details>
+   <details id="prompts" class="fold"><summary><svg class="chev"><use href="#chevron"/></svg><svg><use href="#chat"/></svg><span data-en="Suggested questions">示例问题</span></summary><div id="promptOptions" class="prompt-options"></div></details>
+  </section>
+  <footer class="site-footer" aria-label="服务信息" data-en-aria="Service information"><a href="/terms/" data-en="Terms of Service">服务条款</a><a href="/privacy/" data-en="Privacy Policy">隐私政策</a><a href="/support/" data-en="Contact support">联系支持</a></footer>
+ </main>
+ <dialog id="resultsPanel" aria-labelledby="resultsHeading">
+  <header class="results-header">
+   <svg aria-hidden="true"><use href="#chart"/></svg>
+   <h2 id="resultsHeading" data-en="Results">结果</h2>
+   <button type="button" id="resultRefresh" class="icon-btn" title="刷新 / Refresh" aria-label="刷新计算结果" data-en-aria="Refresh computation results"><svg aria-hidden="true"><use href="#refresh"/></svg></button>
+   <button type="button" id="resultClose" class="icon-btn" title="关闭 / Close" aria-label="关闭结果区" data-en-aria="Close results"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  </header>
+  <div class="results-body">
+   <p id="resultNotice" class="result-notice" role="status" hidden></p>
+   <p id="resultFetchError" class="result-error" role="status" hidden></p>
+   <div id="resultEmpty" class="result-empty">
+    <svg aria-hidden="true"><use href="#structure"/></svg>
+    <h3 data-en="No results in this conversation">本对话暂无结果</h3>
+    <p data-en="Sequence alignments and structure comparisons appear here.">序列比对和结构配对的结果会显示在这里。</p>
+    <button id="resultStartPair" type="button" data-en="Choose a structure pair">选择结构配对</button>
+   </div>
+   <article id="resultContent" hidden>
+    <div id="resultChoices" class="result-choices" role="group" aria-label="选择结果" data-en-aria="Choose a result" hidden>
+     <button type="button" data-result-kind="structure" aria-pressed="false" data-en="PDB structure">PDB 结构</button>
+     <button type="button" data-result-kind="msa" aria-pressed="false">MSA</button>
+     <button type="button" data-result-kind="pair" aria-pressed="false" data-en="Structure pair">结构配对</button>
+     <button type="button" data-result-kind="ppb" aria-pressed="false" data-en="PPB comparison">PPB 构象对比</button>
+    </div>
+    <div class="result-meta"><span class="result-source"><i aria-hidden="true"></i><span id="resultSource"></span></span><span id="resultStatus" class="result-status" role="status"></span></div>
+    <h3 id="resultTitle"></h3>
+    <p id="resultInputs" class="result-inputs"></p>
+    <section id="resultMsa" class="result-msa" hidden>
+     <label><span data-en="Saved alignments">已保存的比对</span><select id="resultAlignment"></select></label>
+     <details><summary data-en="Show aligned sequences">查看比对序列</summary><pre id="resultAlignmentRows"></pre></details>
+    </section>
+    <figure id="resultTrace" class="result-figure" hidden>
+     <div class="result-view">
+      <canvas id="resultCanvas" tabindex="0" aria-describedby="resultViewHelp"></canvas>
+      <button id="resultReset" class="result-reset" type="button" data-en="Reset view">重置视角</button>
+      <div class="result-zoom">
+       <button type="button" id="resultZoomOut" aria-label="缩小结构" data-en-aria="Zoom out">−</button>
+       <button type="button" id="resultZoomIn" aria-label="放大结构" data-en-aria="Zoom in">+</button>
+      </div>
+     </div>
+     <div id="resultModes" class="result-modes" role="group" aria-label="结构显示方式" data-en-aria="Structure display mode">
+      <button aria-pressed="true" data-result-mode="overlay" type="button" data-en="Overlay">叠合</button>
+      <button aria-pressed="false" data-result-mode="reference" type="button"><i class="trace-dot reference" aria-hidden="true"></i><span id="resultRefLabel"></span></button>
+      <button aria-pressed="false" data-result-mode="mobile" type="button"><i class="trace-dot mobile" aria-hidden="true"></i><span id="resultMobileLabel"></span></button>
+     </div>
+     <figcaption id="resultViewHelp" data-en="Drag or use arrow keys to rotate. Pinch or use +/− to zoom.">拖动或按方向键旋转。双指捏合或用 +/− 缩放。</figcaption>
+    </figure>
+    <p id="resultTraceUnavailable" class="result-notice" data-en="The structure preview is temporarily unavailable." hidden>结构预览暂不可用。</p>
+    <dl id="resultMetrics" class="result-metrics"></dl>
+    <details id="resultComputeDetails" class="result-details">
+     <summary><svg class="chev" aria-hidden="true"><use href="#chevron"/></svg><span data-en="Computation details">计算详情</span></summary>
+     <dl id="resultDetails"></dl>
+    </details>
+    <button id="resultDownload" class="result-download" type="button"><svg aria-hidden="true"><use href="#download"/></svg><span data-en="Download summary (JSON)">下载摘要（JSON）</span></button>
+    <button id="resultDownloadCsv" class="result-download" type="button" hidden><svg aria-hidden="true"><use href="#download"/></svg><span data-en="Download CSV">下载 CSV</span></button>
+    <button id="resultDownloadPng" class="result-download" type="button" hidden><svg aria-hidden="true"><use href="#download"/></svg><span data-en="Download PNG">下载 PNG</span></button>
+    <button id="resultPairWithMsa" class="result-download" type="button" hidden aria-haspopup="dialog" aria-controls="researchDialog" data-en="Pair structures with this MSA">用此 MSA 配对结构</button>
+    <a id="resultPublicSource" class="result-public-source" target="_blank" rel="noopener noreferrer" data-en="Open the RCSB PDB entry" hidden>查看 RCSB PDB 条目</a>
+   </article>
+  </div>
+ </dialog>
+</div>
+<div id="boot" class="boot"><img src="./proteinmind.png" alt="ProteinMind"><p id="bootText" role="status">正在进入工作区…</p><button id="retry" hidden>重试 / Retry</button><a href="/#chatGate">返回首页 / Home</a></div>
+<dialog id="researchDialog" aria-labelledby="researchTitle">
+ <header class="settings-head"><h2 id="researchTitle"></h2><button type="button" id="closeResearch" class="icon-btn" aria-label="关闭研究工具" data-en-aria="Close research tool"><svg aria-hidden="true"><use href="#close"/></svg></button></header>
+ <div class="research-body">
+  <p id="researchStatus" role="status" hidden></p>
+  <button id="retryResearch" type="button" data-en="Reload data catalog" hidden>重新加载数据目录</button>
+  <form id="msaResearchForm" hidden>
+   <label><span data-en="Reviewed sequence set">已审核序列集</span><select id="msaDataset" required></select></label>
+   <label><span data-en="Method">比对方法</span><select id="msaMethod"><option value="mmseqs2">MMseqs2</option><option value="hmmer">HMMER</option></select></label>
+   <label><span id="msaSelectionLabel"></span><select id="msaSelection" required></select></label>
+   <button class="research-submit" type="submit" data-en="Run alignment">提交比对</button>
+  </form>
+  <form id="pairResearchForm" hidden>
+   <label><span data-en="Structure family">结构所属家族</span><select id="pairDataset" required></select></label>
+   <div class="research-structures">
+    <label><span data-en="Reference structure">参考结构</span><select id="pairReference" required></select></label>
+    <label><span data-en="Comparison structure">待比较结构</span><select id="pairMobile" required></select></label>
+   </div>
+   <label><span data-en="Sequence alignment">多序列比对</span><select id="pairMsa" aria-describedby="pairMsaNote"></select></label>
+   <p id="pairMsaNote" class="research-note"></p>
+   <button class="research-submit" type="submit" data-en="Submit PPB comparison">提交 PPB 配对</button>
+  </form>
+ </div>
+</dialog>
+<dialog id="modelDialog" aria-labelledby="modelsTitle">
+ <header class="models-head"><h2 id="modelsTitle" data-en="Choose a model">选择模型</h2><button type="button" id="closeModels" class="icon-btn" aria-label="关闭模型选择" data-en-aria="Close model picker"><svg aria-hidden="true"><use href="#close"/></svg></button></header>
+ <div class="models-body">
+  <section aria-labelledby="standardTitle"><h3 id="standardTitle" data-en="Basic models">基础模型</h3><div id="standardModels" class="model-options"></div></section>
+  <section id="premiumSection" aria-labelledby="premiumTitle"><h3 id="premiumTitle" data-en="Premium models">会员模型</h3><div id="premiumModels" class="model-options"></div></section>
+ </div>
+ <footer class="models-foot">
+  <p id="modelNote"></p>
+  <button id="membershipLink" type="button" aria-haspopup="dialog" aria-controls="settingsDialog" data-en="Membership and billing">会员与账单</button>
+  <button type="button" id="retryModels" data-en="Reload models" hidden>重新加载模型</button>
+ </footer>
+</dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+ <header class="settings-head">
+  <h2 id="settingsTitle" data-en="Settings">设置</h2>
+  <button id="closeSettings" class="icon-btn" type="button" aria-label="关闭设置" data-en-aria="Close settings" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+ </header>
+ <div class="settings-body">
+  <section class="settings-identity" aria-label="账号" data-en-aria="Account">
+   <span class="account-avatar" aria-hidden="true">PM</span>
+   <div><strong id="settingsName"></strong><p id="settingsEmail" hidden></p></div>
+  </section>
+  <section class="settings-row">
+   <h3><label for="settingsLanguage" data-en="Language">界面语言</label></h3>
+   <select id="settingsLanguage"><option value="zh" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select>
+  </section>
+  <section id="settingsBilling" class="settings-section" aria-labelledby="settingsBillingTitle" hidden>
+   <h3 id="settingsBillingTitle" tabindex="-1" data-en="Billing and membership">账单与会员</h3>
+   <div class="settings-row">
+    <div><strong id="settingsPlan" aria-live="polite"></strong><p id="settingsExpiry" hidden></p></div>
+    <a id="settingsBillingLink" href="/membership/" target="_blank" rel="noopener" data-en="Manage billing">管理账单</a>
+   </div>
+   <p id="settingsBillingHint" class="settings-hint"></p>
+  </section>
+  <section class="settings-section" aria-labelledby="settingsPermissionsTitle">
+   <h3 id="settingsPermissionsTitle" data-en="Model access">模型权限</h3>
+   <p id="settingsPermissionStatus" role="status" hidden></p>
+   <button id="settingsReload" type="button" data-en="Retry" hidden>重试</button>
+   <ul id="settingsPermissions" class="settings-permissions"></ul>
+   <a class="settings-support" href="/support/" target="_blank" rel="noopener" data-en="Contact support">联系支持</a>
+  </section>
+ </div>
+ <footer class="settings-foot">
+  <p id="settingsStatus" role="status"></p>
+  <button id="signOut" type="button" data-en="Sign out">退出登录</button>
+ </footer>
+</dialog>
+<dialog id="helpDialog"><h2 data-en="Using the workspace">使用工作区</h2><p data-en="Choose a research tool or type a question. Press Enter to send and Shift+Enter for a new line. Open the tool log to see which tools ProteinMind Agent used.">选择研究工具或直接输入问题。按 Enter 发送，Shift+Enter 换行。展开工具记录可查看 ProteinMind Agent 调用的工具。</p><p id="helpHistory" data-en="Recent chats are available in this browser tab.">最近对话保存在当前标签页的列表中。</p><button id="closeHelp" data-en="Got it">知道了</button></dialog>
+</body></html>

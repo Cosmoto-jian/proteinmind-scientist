@@ -74,8 +74,10 @@ def submissions(request: Request, fmt: str = Query("json", alias="format")):
 
 
 @router.get("/chats", dependencies=[Depends(require_admin)])
-def chats(request: Request, limit: int = Query(50, ge=1, le=200)):
+async def chats(request: Request, limit: int = Query(50, ge=1, le=200)):
     settings = request.app.state.settings
+    if settings.chat_auth_mode == "neon":
+        return await request.app.state.bridge.chat_metadata(limit)
     conn = connect_db(settings.db_path)
     try:
         rows = conn.execute(

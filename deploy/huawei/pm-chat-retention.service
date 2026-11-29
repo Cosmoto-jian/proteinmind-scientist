@@ -1,0 +1,9 @@
+[Unit]
+Description=Expire Huawei chat data
+[Service]
+Type=oneshot
+ExecStart=/opt/pi-bridge/venv/bin/python /usr/local/libexec/expire-chat.py
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=/var/lib/pi-bridge/accounts /var/lib/pi-bridge/legacy /var/lib/private/pm-ppb
+NoNewPrivileges=yes
